@@ -20,6 +20,11 @@ PROVIDER_VARS = [
     "CLOUDFLARE_ACCOUNT_ID",
     "CLOUDFLARE_GATEWAY_ID",
     "CLOUDFLARE_LLM_MODEL",
+    "CLOUDFLARE_STT_MODEL",
+    "CLOUDFLARE_TTS_MODEL",
+    "CLOUDFLARE_TTS_VOICE",
+    "CLOUDFLARE_JUDGE_VOICE",
+    "ARMCHAIR_SPEECH_PROVIDER",
 ]
 
 
@@ -288,3 +293,60 @@ def test_the_bot_gives_the_llm_service_the_gateway_header(monkeypatch):
     llm = bot.make_llm(providers.llm_config())
 
     assert llm._client.default_headers["cf-aig-gateway-id"] == "default"
+
+
+def _cloudflare_speech(monkeypatch):
+    monkeypatch.setenv("SPEECH_PROVIDER", "cloudflare")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-token")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct123")
+
+
+def test_cloudflare_speech_is_nova_in_and_aura_out(monkeypatch):
+    from cloudflare_speech import CloudflareSTTService, CloudflareTTSService
+
+    _cloudflare_speech(monkeypatch)
+
+    stt, tts = providers.make_stt(), providers.make_tts()
+
+    assert isinstance(stt, CloudflareSTTService)
+    assert stt._settings.model == "@cf/deepgram/nova-3"
+    assert (stt._token, stt._account, stt._gateway) == ("cf-token", "acct123", "default")
+    assert isinstance(tts, CloudflareTTSService)
+    assert tts._cloudflare_model == "@cf/deepgram/aura-1"
+    assert tts._settings.voice == "zeus"
+
+
+def test_cloudflare_speech_models_and_voice_come_from_env(monkeypatch):
+    _cloudflare_speech(monkeypatch)
+    monkeypatch.setenv("CLOUDFLARE_STT_MODEL", "@cf/deepgram/nova-9")
+    monkeypatch.setenv("CLOUDFLARE_TTS_MODEL", "@cf/deepgram/aura-9")
+    monkeypatch.setenv("CLOUDFLARE_TTS_VOICE", "orion")
+    monkeypatch.setenv("CLOUDFLARE_GATEWAY_ID", "armchair")
+
+    stt, tts = providers.make_stt(), providers.make_tts()
+
+    assert stt._settings.model == "@cf/deepgram/nova-9"
+    assert stt._gateway == "armchair"
+    assert tts._cloudflare_model == "@cf/deepgram/aura-9"
+    assert tts._settings.voice == "orion"
+
+
+def test_cloudflare_speech_without_its_token_is_an_error(monkeypatch):
+    _cloudflare_speech(monkeypatch)
+    monkeypatch.delenv("CLOUDFLARE_API_TOKEN")
+
+    with pytest.raises(RuntimeError, match="CLOUDFLARE_API_TOKEN"):
+        providers.make_stt()
+    with pytest.raises(RuntimeError, match="CLOUDFLARE_API_TOKEN"):
+        providers.make_tts()
+
+
+def test_cloudflare_has_a_judge_voice_only_when_one_is_named(monkeypatch):
+    _cloudflare_speech(monkeypatch)
+    assert providers.voices() is None
+
+    monkeypatch.setenv("CLOUDFLARE_JUDGE_VOICE", "zeus")  # the house's own
+    assert providers.voices() is None
+
+    monkeypatch.setenv("CLOUDFLARE_JUDGE_VOICE", "orion")
+    assert providers.voices() == {"house": "zeus", "judge": "orion"}

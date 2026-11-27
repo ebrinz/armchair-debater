@@ -4,8 +4,9 @@
                      (a model on Cloudflare's bill, through its unified
                      endpoint) — the debater, the judge, and the warm-up all
                      follow it.
-``SPEECH_PROVIDER``  ``gradium`` (default) or ``openai`` — speech-to-text and
-                     text-to-speech.
+``SPEECH_PROVIDER``  ``gradium`` (default), ``openai``, ``cloudflare`` (Deepgram's
+                     models on Workers AI, on the same bill), or ``local`` —
+                     speech-to-text and text-to-speech.
 
 They are separate so the two can be mixed: OpenAI's LLM with Gradium's speech,
 say. No Pipecat imports at module level — ``judge.py`` and ``warmup.py`` read
@@ -17,7 +18,7 @@ import os
 from dataclasses import dataclass, field
 
 LLM_PROVIDERS = ("general_compute", "openai", "cloudflare")
-SPEECH_PROVIDERS = ("gradium", "openai", "local")
+SPEECH_PROVIDERS = ("gradium", "openai", "local", "cloudflare")
 
 
 def _choice(variable: str, valid: tuple[str, ...]) -> str:
@@ -147,12 +148,29 @@ def voices() -> dict[str, str] | None:
         return None
     if speech_provider() == "openai":
         house, judge = os.getenv("OPENAI_TTS_VOICE"), os.getenv("OPENAI_JUDGE_VOICE")
+    elif speech_provider() == "cloudflare":
+        house, judge = _cloudflare_voice(), os.getenv("CLOUDFLARE_JUDGE_VOICE")
     else:
         house = os.getenv("GRADIUM_VOICE_ID", GRADIUM_HOUSE_VOICE)
         judge = os.getenv("GRADIUM_JUDGE_VOICE_ID")
     if not house or not judge or house == judge:
         return None
     return {"house": house, "judge": judge}
+
+
+def _cloudflare_voice() -> str:
+    from cloudflare_speech import TTS_VOICE
+
+    return os.getenv("CLOUDFLARE_TTS_VOICE") or TTS_VOICE
+
+
+def _cloudflare_speech() -> dict:
+    """What both Cloudflare speech services are built with."""
+    return {
+        "token": _require("CLOUDFLARE_API_TOKEN", "SPEECH_PROVIDER=cloudflare"),
+        "account": cloudflare_account(),
+        "gateway": cloudflare_gateway(),
+    }
 
 
 def _set(**fields: str | None) -> dict:
@@ -177,6 +195,12 @@ def make_stt():
         from pipecat.services.moonshine.stt import MoonshineSTTService
 
         return MoonshineSTTService()
+    if provider == "cloudflare":
+        from cloudflare_speech import CloudflareSTTService
+
+        return CloudflareSTTService(
+            **_cloudflare_speech(), **_set(model=os.getenv("CLOUDFLARE_STT_MODEL"))
+        )
     from pipecat.services.gradium.stt import GradiumSTTService
 
     return GradiumSTTService(api_key=_require("GRADIUM_API_KEY", "SPEECH_PROVIDER=gradium"))
@@ -198,6 +222,14 @@ def make_tts():
         from pipecat.services.kokoro.tts import KokoroTTSService
 
         return KokoroTTSService(settings=KokoroTTSService.Settings(voice=LOCAL_HOUSE_VOICE))
+    if provider == "cloudflare":
+        from cloudflare_speech import CloudflareTTSService
+
+        return CloudflareTTSService(
+            **_cloudflare_speech(),
+            voice=_cloudflare_voice(),
+            **_set(model=os.getenv("CLOUDFLARE_TTS_MODEL")),
+        )
     from pipecat.services.gradium.tts import GradiumTTSService
 
     return GradiumTTSService(
