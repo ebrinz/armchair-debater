@@ -114,3 +114,17 @@ async def test_warm_llm_follows_the_llm_provider_switch(monkeypatch):
     assert call["model"] == "an-openai-model"
     assert call["max_completion_tokens"] == 1
     assert "max_tokens" not in call
+
+
+def test_the_warm_up_sends_cloudflare_its_gateway_header(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "cloudflare")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-token")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct123")
+    monkeypatch.delenv("CLOUDFLARE_GATEWAY_ID", raising=False)
+
+    client = warmup._default_client_factory()
+
+    assert client.default_headers["cf-aig-gateway-id"] == "default"
+    assert str(client.base_url).rstrip("/") == (
+        "https://api.cloudflare.com/client/v4/accounts/acct123/ai/v1"
+    )

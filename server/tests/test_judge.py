@@ -172,6 +172,25 @@ async def test_the_judge_follows_the_llm_provider_switch(monkeypatch, recording_
     assert "max_tokens" not in client.calls[0]
 
 
+async def test_the_judge_sends_cloudflare_its_gateway_header(monkeypatch, recording_openai):
+    monkeypatch.setenv("LLM_PROVIDER", "cloudflare")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-token")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct123")
+    monkeypatch.delenv("CLOUDFLARE_GATEWAY_ID", raising=False)
+    monkeypatch.delenv("CLOUDFLARE_LLM_MODEL", raising=False)
+
+    await judge._complete("system", "user")
+
+    (client,) = recording_openai
+    assert client.init == {
+        "api_key": "cf-token",
+        "base_url": "https://api.cloudflare.com/client/v4/accounts/acct123/ai/v1",
+        "default_headers": {"cf-aig-gateway-id": "default"},
+    }
+    assert client.calls[0]["model"] == "openai/gpt-5.4-mini"
+    assert client.calls[0]["max_completion_tokens"] == 400
+
+
 async def test_score_answer_shows_the_judge_the_question_and_reads_a_score():
     complete = scripted('{"damage": 9, "recovery": 4, "reason": "Half an answer."}')
 

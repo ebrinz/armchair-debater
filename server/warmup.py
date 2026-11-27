@@ -29,9 +29,7 @@ def _default_client_factory() -> Any:
     from openai import AsyncOpenAI
 
     config = llm_config()
-    return AsyncOpenAI(
-        api_key=config.require_key(), base_url=config.base_url, timeout=WARMUP_TIMEOUT_S
-    )
+    return AsyncOpenAI(**config.client_kwargs(), timeout=WARMUP_TIMEOUT_S)
 
 
 async def warm_llm(*, client_factory: ClientFactory | None = None) -> None:

@@ -16,6 +16,10 @@ PROVIDER_VARS = [
     "GRADIUM_VOICE_ID",
     "GRADIUM_JUDGE_VOICE_ID",
     "OPENAI_JUDGE_VOICE",
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_ACCOUNT_ID",
+    "CLOUDFLARE_GATEWAY_ID",
+    "CLOUDFLARE_LLM_MODEL",
 ]
 
 
@@ -217,3 +221,70 @@ def test_the_bot_tells_the_llm_service_whether_to_convert_developer_messages(mon
     assert bot.make_llm(providers.llm_config()).supports_developer_role is False
     monkeypatch.delenv("LLM_DEVELOPER_ROLE")
     assert bot.make_llm(providers.llm_config()).supports_developer_role is True
+
+
+def _cloudflare(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "cloudflare")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "cf-token")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "acct123")
+
+
+def test_cloudflare_llm_points_at_the_account_endpoint(monkeypatch):
+    _cloudflare(monkeypatch)
+
+    config = providers.llm_config()
+
+    assert config.provider == "cloudflare"
+    assert config.base_url == "https://api.cloudflare.com/client/v4/accounts/acct123/ai/v1"
+    assert config.model == "openai/gpt-5.4-mini"
+    assert config.require_key() == "cf-token"
+    assert config.headers == {"cf-aig-gateway-id": "default"}
+
+
+def test_cloudflare_llm_model_and_gateway_come_from_env(monkeypatch):
+    _cloudflare(monkeypatch)
+    monkeypatch.setenv("CLOUDFLARE_LLM_MODEL", "openai/gpt-4.1")
+    monkeypatch.setenv("CLOUDFLARE_GATEWAY_ID", "armchair")
+
+    config = providers.llm_config()
+
+    assert config.model == "openai/gpt-4.1"
+    assert config.headers == {"cf-aig-gateway-id": "armchair"}
+
+
+def test_cloudflare_without_an_account_id_is_an_error(monkeypatch):
+    _cloudflare(monkeypatch)
+    monkeypatch.delenv("CLOUDFLARE_ACCOUNT_ID")
+
+    with pytest.raises(RuntimeError, match="CLOUDFLARE_ACCOUNT_ID"):
+        providers.llm_config()
+
+
+def test_cloudflare_without_a_token_is_an_error_naming_it(monkeypatch):
+    _cloudflare(monkeypatch)
+    monkeypatch.delenv("CLOUDFLARE_API_TOKEN")
+
+    with pytest.raises(RuntimeError, match="CLOUDFLARE_API_TOKEN"):
+        providers.llm_config().require_key()
+
+
+def test_cloudflare_limits_use_max_completion_tokens(monkeypatch):
+    _cloudflare(monkeypatch)
+
+    assert providers.llm_config().limits(400, temperature=0.1) == {"max_completion_tokens": 400}
+
+
+def test_other_providers_send_no_extra_headers(monkeypatch):
+    assert providers.llm_config().headers == {}
+    monkeypatch.setenv("LLM_PROVIDER", "openai")
+    assert providers.llm_config().headers == {}
+
+
+def test_the_bot_gives_the_llm_service_the_gateway_header(monkeypatch):
+    import bot
+
+    _cloudflare(monkeypatch)
+
+    llm = bot.make_llm(providers.llm_config())
+
+    assert llm._client.default_headers["cf-aig-gateway-id"] == "default"

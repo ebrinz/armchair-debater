@@ -130,7 +130,7 @@ async def _complete(system: str, user: str) -> str:
     from openai import AsyncOpenAI
 
     config = llm_config()
-    client = AsyncOpenAI(api_key=config.require_key(), base_url=config.base_url)
+    client = AsyncOpenAI(**config.client_kwargs())
     response = await client.chat.completions.create(
         model=config.model,
         **config.limits(400, temperature=0.1),

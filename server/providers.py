@@ -1,7 +1,9 @@
 """Which providers the bot runs on, chosen by two environment variables.
 
-``LLM_PROVIDER``     ``general_compute`` (default) or ``openai`` — the debater, the
-                     judge, and the warm-up all follow it.
+``LLM_PROVIDER``     ``general_compute`` (default), ``openai``, or ``cloudflare``
+                     (a model on Cloudflare's bill, through its unified
+                     endpoint) — the debater, the judge, and the warm-up all
+                     follow it.
 ``SPEECH_PROVIDER``  ``gradium`` (default) or ``openai`` — speech-to-text and
                      text-to-speech.
 
@@ -12,9 +14,9 @@ when asked for, so the unused provider's extra need not be installed.
 """
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-LLM_PROVIDERS = ("general_compute", "openai")
+LLM_PROVIDERS = ("general_compute", "openai", "cloudflare")
 SPEECH_PROVIDERS = ("gradium", "openai", "local")
 
 
@@ -50,13 +52,22 @@ class LLMConfig:
     # the flow's tools; LLM_DEVELOPER_ROLE=false sends them as "user" instead,
     # through Pipecat's own conversion.
     developer_role: bool = True
+    # Sent with every request. Cloudflare's endpoint needs the gateway named.
+    headers: dict[str, str] = field(default_factory=dict)
+
+    def client_kwargs(self) -> dict:
+        """What an OpenAI client is built with: the key, the endpoint, any headers."""
+        kwargs: dict = {"api_key": self.require_key(), "base_url": self.base_url}
+        if self.headers:
+            kwargs["default_headers"] = self.headers
+        return kwargs
 
     def require_key(self) -> str:
         return _require(self.key_variable, f"LLM_PROVIDER={self.provider}")
 
     def limits(self, max_tokens: int, temperature: float | None = None) -> dict:
         """The chat-completion arguments whose names differ between providers."""
-        if self.provider == "openai":
+        if self.provider in ("openai", "cloudflare"):
             # `max_tokens` is deprecated there, and newer models reject it along
             # with any temperature but their default.
             return {"max_completion_tokens": max_tokens}
@@ -70,8 +81,25 @@ def _developer_role() -> bool:
     return os.getenv("LLM_DEVELOPER_ROLE", "true").strip().lower() not in ("0", "false", "no", "off")
 
 
+def cloudflare_account() -> str:
+    return _require("CLOUDFLARE_ACCOUNT_ID", "the cloudflare provider")
+
+
+def cloudflare_gateway() -> str:
+    return os.getenv("CLOUDFLARE_GATEWAY_ID") or "default"
+
+
 def llm_config() -> LLMConfig:
     provider = _choice("LLM_PROVIDER", LLM_PROVIDERS)
+    if provider == "cloudflare":
+        return LLMConfig(
+            developer_role=_developer_role(),
+            provider=provider,
+            base_url=f"https://api.cloudflare.com/client/v4/accounts/{cloudflare_account()}/ai/v1",
+            model=os.getenv("CLOUDFLARE_LLM_MODEL", "openai/gpt-5.4-mini"),
+            key_variable="CLOUDFLARE_API_TOKEN",
+            headers={"cf-aig-gateway-id": cloudflare_gateway()},
+        )
     if provider == "openai":
         return LLMConfig(
             developer_role=_developer_role(),

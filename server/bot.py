@@ -176,8 +176,7 @@ def end_lost_session(worker):
 
 def make_llm(llm_config: providers.LLMConfig) -> QuietOpenAILLMService:
     llm = QuietOpenAILLMService(
-        api_key=llm_config.require_key(),
-        base_url=llm_config.base_url,
+        **llm_config.client_kwargs(),
         settings=QuietOpenAILLMService.Settings(model=llm_config.model),
     )
     # Pipecat converts "developer" messages to "user" for a service that says it
