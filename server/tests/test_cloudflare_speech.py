@@ -165,3 +165,25 @@ async def test_a_passing_connection_failure_leaves_the_service_usable(make):
     (frame,) = pushed(service)
     assert "CLOUDFLARE_API_TOKEN" not in frame.error
     assert service.is_usable is True
+
+
+async def test_an_idle_voice_is_kept_awake_with_a_blank_line():
+    # Probed 2026-11-27: the gateway's Aura socket stops answering after about
+    # five idle seconds while still looking open. KeepAlive is ignored and Flush
+    # is rate-limited; a blank Speak is neither, and makes no sound.
+    service = tts()
+    service._websocket = AsyncMock(state=State.OPEN)
+
+    await service.send_keepalive()
+
+    service._websocket.send.assert_awaited_once_with('{"type": "Speak", "text": " "}')
+
+
+async def test_a_closed_voice_is_not_sent_a_keepalive():
+    service = tts()
+    service._websocket = None
+    await service.send_keepalive()  # must not raise
+
+    service._websocket = AsyncMock(state=State.CLOSED)
+    await service.send_keepalive()
+    service._websocket.send.assert_not_awaited()

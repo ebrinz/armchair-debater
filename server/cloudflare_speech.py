@@ -10,6 +10,7 @@ Probed 2026-11-27: Nova-3 and Aura-1 are served on this websocket; Aura-2 is
 refused ("Unsupported websocket provider/model"), so Aura-1 is the default.
 """
 
+import asyncio
 import json
 from collections.abc import AsyncGenerator
 from urllib.parse import urlencode
@@ -27,6 +28,7 @@ from websockets.protocol import State
 STT_MODEL = "@cf/deepgram/nova-3"
 TTS_MODEL = "@cf/deepgram/aura-1"
 TTS_VOICE = "zeus"
+KEEPALIVE_SECONDS = 3
 
 
 def gateway_url(account: str, gateway: str, model: str, **params: str | int) -> str:
@@ -175,6 +177,7 @@ class CloudflareTTSService(DeepgramTTSService):
         self._account = account
         self._gateway = gateway
         self._cloudflare_model = model
+        self._keepalive_task = None
 
     async def _connect_websocket(self):
         try:
@@ -201,3 +204,30 @@ class CloudflareTTSService(DeepgramTTSService):
                 force_treat_as_permanent=refusal is not None,
             )
             await self._call_event_handler("on_connection_error", f"{e}")
+
+    async def _connect(self):
+        await super()._connect()
+        if self._websocket and not self._keepalive_task:
+            self._keepalive_task = self.create_task(self._keepalive_loop(), f"{self}::keepalive")
+
+    async def _disconnect(self):
+        if self._keepalive_task:
+            await self.cancel_task(self._keepalive_task)
+            self._keepalive_task = None
+        await super()._disconnect()
+
+    async def _keepalive_loop(self):
+        while True:
+            await asyncio.sleep(KEEPALIVE_SECONDS)
+            try:
+                await self.send_keepalive()
+            except Exception as e:
+                logger.debug(f"{self}: keepalive failed: {e}")
+
+    async def send_keepalive(self) -> None:
+        """Keep an idle socket answering. Probed 2026-11-27: left idle for about
+        five seconds it stops replying while still looking open, so the bot's
+        next line would get no audio. KeepAlive is ignored and Flush is
+        rate-limited; a blank Speak is neither, and makes no sound."""
+        if self._websocket and self._websocket.state is State.OPEN:
+            await self._websocket.send(json.dumps({"type": "Speak", "text": " "}))
