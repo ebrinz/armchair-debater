@@ -251,3 +251,4 @@ server/playtest/runs/
 cloudflare/node_modules/
 .wrangler/
 cloudflare/worker-configuration.d.ts
+cloudflare/.dev.vars

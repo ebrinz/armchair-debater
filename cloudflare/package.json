@@ -4,12 +4,16 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "types": "wrangler types --strict-vars=false",
+    "typecheck": "wrangler types --strict-vars=false && tsc --noEmit",
     "deploy": "./deploy.sh"
   },
   "devDependencies": {
     "typescript": "^5.9.0",
     "vitest": "^3.2.0",
-    "wrangler": "^4.169.0"
+    "wrangler": "^4.166.0"
+  },
+  "dependencies": {
+    "jose": "^6.2.18"
   }
 }

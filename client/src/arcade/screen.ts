@@ -137,3 +137,18 @@ export const lostMessage = (reason: string): string =>
   reason === 'time_limit'
     ? 'TIME! The study closes after thirty minutes. Press START for another.'
     : `Connection lost: ${reason}. Press START to play again.`;
+
+/** The Worker's reasons for refusing to start a game, in the arcade's words. */
+const START_REFUSALS: Record<string, string> = {
+  study_full: 'THE STUDY IS FULL. Three games are in play. Try again in a few minutes.',
+  slow_down: 'EASY NOW. Too many games started in a row. Try again in a few minutes.',
+  forbidden: 'MEMBERS ONLY. Your login is not on the list for this study.',
+};
+
+/** The title screen's line when a game could not be started: the deployment's
+ *  own refusals in the arcade's words, anything else as it came. */
+export const startErrorMessage = (error: string | null): string | null => {
+  if (!error) return error;
+  const code = error.replace(/^Failed to start session: /, '');
+  return START_REFUSALS[code] ?? error;
+};

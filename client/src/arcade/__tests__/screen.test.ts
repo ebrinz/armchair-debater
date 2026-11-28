@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import fixtures from '../fixtures/debate-state.json';
-import { ROUNDS, ROUND_LABELS, lostMessage, nextSplash, roundNumber, screenFor, splashKey } from '../screen';
+import { ROUNDS, ROUND_LABELS, lostMessage, startErrorMessage, nextSplash, roundNumber, screenFor, splashKey } from '../screen';
 import type { DebateSnapshot } from '../types';
 
 const snapshots = fixtures as DebateSnapshot[];
@@ -91,5 +91,29 @@ describe('the lost-session line', () => {
     expect(lostMessage('time_limit')).toBe(
       'TIME! The study closes after thirty minutes. Press START for another.'
     );
+  });
+});
+
+describe('the line when a game could not be started', () => {
+  it('says the study is full in the arcade\'s own words', () => {
+    expect(startErrorMessage('Failed to start session: study_full')).toBe(
+      'THE STUDY IS FULL. Three games are in play. Try again in a few minutes.'
+    );
+  });
+  it('asks a player who keeps pressing START to wait', () => {
+    expect(startErrorMessage('Failed to start session: slow_down')).toBe(
+      'EASY NOW. Too many games started in a row. Try again in a few minutes.'
+    );
+  });
+  it('tells someone who is not on the list', () => {
+    expect(startErrorMessage('Failed to start session: forbidden')).toBe(
+      'MEMBERS ONLY. Your login is not on the list for this study.'
+    );
+  });
+  it('leaves any other error, and no error, as they are', () => {
+    expect(startErrorMessage('Failed to start session: Microphone denied')).toBe(
+      'Failed to start session: Microphone denied'
+    );
+    expect(startErrorMessage(null)).toBeNull();
   });
 });

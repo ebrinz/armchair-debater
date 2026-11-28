@@ -1,0 +1,54 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "armchair-debater",
+  "account_id": "18371f32e044036e0c5e05ecfeaa4f25",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  // Only the one hostname, so the one Access application covers every way in.
+  "preview_urls": false,
+  "observability": { "enabled": true },
+
+  // The built arcade. Only /start and a session's own paths reach the Worker.
+  "assets": {
+    "directory": "../client/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/start", "/s/*"]
+  },
+
+  // One container per game, started by its Durable Object (src/session.ts).
+  "containers": [
+    {
+      "class_name": "BotSession",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": { "dockerfile": "../server/Dockerfile.cloudflare" }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "BOT_SESSION", "class_name": "BotSession" },
+      { "name": "LOBBY", "class_name": "Lobby" }
+    ]
+  },
+  "exports": {
+    "BotSession": { "type": "durable-object", "storage": "sqlite" },
+    "Lobby": { "type": "durable-object", "storage": "sqlite" }
+  },
+
+  // What the bot is told. The one secret, CLOUDFLARE_API_TOKEN, is set with
+  // `wrangler secret put` and never written here.
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "18371f32e044036e0c5e05ecfeaa4f25",
+    "CLOUDFLARE_GATEWAY_ID": "default",
+    "CLOUDFLARE_LLM_MODEL": "openai/gpt-5.4-mini",
+    "CLOUDFLARE_TTS_VOICE": "zeus",
+    "MAX_SESSION_MINUTES": "30",
+    // Filled in once the Access application exists (see README). Until then the
+    // Worker refuses every request to /start and /s/*.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "ALLOW_OPEN": "false"
+  }
+}

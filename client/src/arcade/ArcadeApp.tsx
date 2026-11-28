@@ -35,7 +35,15 @@ import {
   askLine,
   teachLine,
 } from './modes';
-import { ROUND_LABELS, VERSUS_MS, lostMessage, nextSplash, screenFor, splashKey } from './screen';
+import {
+  ROUND_LABELS,
+  VERSUS_MS,
+  lostMessage,
+  nextSplash,
+  screenFor,
+  splashKey,
+  startErrorMessage,
+} from './screen';
 import type { SplashState } from './screen';
 import { pickLine } from './selection';
 import { DeckScreen } from './screens/DeckScreen';
@@ -397,7 +405,7 @@ export const ArcadeApp = () => {
       <ArcadeView
         connected={false}
         busy
-        error={app.error}
+        error={startErrorMessage(app.error)}
         onStart={() => {}}
         say={() => {}}
       />
@@ -406,7 +414,7 @@ export const ArcadeApp = () => {
 
   return (
     <PipecatClientProvider client={app.client}>
-      <ArcadeSession error={app.error} onStart={onStart} />
+      <ArcadeSession error={startErrorMessage(app.error)} onStart={onStart} />
     </PipecatClientProvider>
   );
 };
