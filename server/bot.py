@@ -56,6 +56,7 @@ from pipecat.workers.runner import WorkerRunner
 import handlers
 import knowledge
 import providers
+import session_cap
 from debate_state import DebateState
 from quiet_llm import QuietOpenAILLMService
 from scorer import TurnScorer
@@ -157,19 +158,13 @@ def session_lost(frame) -> dict | None:
 def end_lost_session(worker):
     """The worker's on_pipeline_error handler: tell the arcade why, then end the
     session gracefully, once, however many services give up after the first."""
-    ended = False
 
     async def on_pipeline_error(worker, frame):
-        nonlocal ended
         lost = session_lost(frame)
-        if lost is None or ended:
+        if lost is None:
             return
-        ended = True
-        logger.error(f"Session lost, ending it: {lost['reason']}")
-        # Told first, in order: the message travels the pipeline ahead of the
-        # EndFrame, so it reaches the client before the connection closes.
-        await worker.rtvi.send_server_message(lost)
-        await worker.stop_when_done()
+        if await session_cap.end_session(worker, lost):
+            logger.error(f"Session lost, ending it: {lost['reason']}")
 
     return on_pipeline_error
 
@@ -331,6 +326,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         await rtvi.send_server_message({"type": "theory_cards", "cards": knowledge.client_cards()})
         await flow_manager.initialize(flow.initial_node)
 
+    cap = None  # the session's time limit, when one is set
+
     @transport.event_handler("on_client_connected")
     async def on_client_connected(transport, client):
         logger.info("Client connected")
@@ -341,10 +338,16 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
         # is owned by warmup.py, not by this handler, so it survives a fast
         # disconnect that tears down this session before the warm-up finishes.
         start_warmup()
+        nonlocal cap
+        seconds = session_cap.max_seconds()
+        if seconds is not None:
+            cap = session_cap.start(worker, seconds)
 
     @transport.event_handler("on_client_disconnected")
     async def on_client_disconnected(transport, client):
         logger.info("Client disconnected")
+        if cap:
+            cap.cancel()
         # A turn still with the judge would otherwise be applied, and sent, to
         # a session that no longer exists.
         scorer.abandon()

@@ -87,4 +87,9 @@ describe('the lost-session line', () => {
       'Connection lost: GradiumSTTService#0 failed to reconnect after 3 attempts. Press START to play again.'
     );
   });
+  it('says the session ran out of time in the arcade\'s own words', () => {
+    expect(lostMessage('time_limit')).toBe(
+      'TIME! The study closes after thirty minutes. Press START for another.'
+    );
+  });
 });

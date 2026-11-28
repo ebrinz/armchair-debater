@@ -134,4 +134,6 @@ export const announcerText = (stage: Stage): string =>
 
 /** The title screen's line after the bot ended the session: the reason, in the bot's words. */
 export const lostMessage = (reason: string): string =>
-  `Connection lost: ${reason}. Press START to play again.`;
+  reason === 'time_limit'
+    ? 'TIME! The study closes after thirty minutes. Press START for another.'
+    : `Connection lost: ${reason}. Press START to play again.`;
