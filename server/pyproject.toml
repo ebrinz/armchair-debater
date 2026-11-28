@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Voice AI bot built with Pipecat"
 requires-python = ">=3.11"
 dependencies = [
-    "pipecat-ai[deepgram,evals,gradium,openai,runner,silero,webrtc]>=1.4.0",
+    "pipecat-ai[deepgram,evals,gradium,openai,runner,silero,webrtc,websocket]>=1.4.0",
     "pipecatcloud",
     "pyyaml>=6.0.3",
 ]

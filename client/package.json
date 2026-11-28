@@ -19,6 +19,7 @@
     "@pipecat-ai/client-js": "^1.13.1",
     "@pipecat-ai/client-react": "^1.8.2",
     "@pipecat-ai/small-webrtc-transport": "^1.10.7",
+    "@pipecat-ai/websocket-transport": "~1.7.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.3.0",

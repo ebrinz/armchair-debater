@@ -234,7 +234,7 @@ name = "armchair-debater"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "pipecat-ai", extra = ["deepgram", "evals", "runner", "webrtc"] },
+    { name = "pipecat-ai", extra = ["deepgram", "evals", "runner", "webrtc", "websocket"] },
     { name = "pipecatcloud" },
     { name = "pyyaml" },
 ]
@@ -249,7 +249,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "pipecat-ai", extras = ["deepgram", "evals", "gradium", "openai", "runner", "silero", "webrtc"], specifier = ">=1.4.0" },
+    { name = "pipecat-ai", extras = ["deepgram", "evals", "gradium", "openai", "runner", "silero", "webrtc", "websocket"], specifier = ">=1.4.0" },
     { name = "pipecatcloud" },
     { name = "pyyaml", specifier = ">=6.0.3" },
 ]
@@ -2973,6 +2973,9 @@ runner = [
 webrtc = [
     { name = "aiortc" },
     { name = "opencv-python-headless" },
+]
+websocket = [
+    { name = "fastapi" },
 ]
 
 [[package]]

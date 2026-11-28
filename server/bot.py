@@ -48,7 +48,9 @@ from pipecat.processors.aggregators.llm_response_universal import (
 )
 from pipecat.runner.types import RunnerArguments
 from pipecat.runner.utils import create_transport
+from pipecat.serializers.protobuf import ProtobufFrameSerializer
 from pipecat.transports.base_transport import BaseTransport, TransportParams
+from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams
 from pipecat.turns.user_start import MinWordsUserTurnStartStrategy
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
@@ -358,10 +360,9 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
     await runner.run()
 
 
-async def bot(runner_args: RunnerArguments):
-    """Main bot entry point."""
-
-    transport_params = {
+def transport_params() -> dict:
+    """The ways a client can reach the bot, by the runner's `-t` name."""
+    return {
         "webrtc": lambda: TransportParams(
             audio_in_enabled=True,
             audio_out_enabled=True,
@@ -371,9 +372,20 @@ async def bot(runner_args: RunnerArguments):
             audio_in_enabled=True,
             audio_out_enabled=True,
         ),
+        # For a host that takes no inbound UDP (Cloudflare Containers), where
+        # peer-to-peer WebRTC cannot reach the bot: run with `-t websocket`.
+        "websocket": lambda: FastAPIWebsocketParams(
+            audio_in_enabled=True,
+            audio_out_enabled=True,
+            serializer=ProtobufFrameSerializer(),
+        ),
     }
 
-    transport = await create_transport(runner_args, transport_params)
+
+async def bot(runner_args: RunnerArguments):
+    """Main bot entry point."""
+
+    transport = await create_transport(runner_args, transport_params())
 
     await run_bot(transport, runner_args)
 

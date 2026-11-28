@@ -5,23 +5,25 @@
 
 import type { APIRequest, TransportConnectionParams } from '@pipecat-ai/client-js';
 
+import { transportFromEnv } from '@/lib/transportEnv';
 import type { TransportFactory } from '@/lib/transports';
 
 export const PROJECT_NAME = 'armchair-debater';
 
 export type TransportType = 'daily' | 'smallwebrtc' | 'websocket';
 
-export const AVAILABLE_TRANSPORTS: TransportType[] = [
-  'smallwebrtc',
-];
+/** Chosen at build time: WebRTC by default, the WebSocket for the Cloudflare build. */
+export const DEFAULT_TRANSPORT: TransportType = transportFromEnv(
+  import.meta.env.VITE_TRANSPORT
+);
+
+export const AVAILABLE_TRANSPORTS: TransportType[] = [DEFAULT_TRANSPORT];
 
 export const TRANSPORT_LABELS: Record<TransportType, string> = {
   daily: 'Daily',
   smallwebrtc: 'SmallWebRTC',
   websocket: 'WebSocket',
 };
-
-export const DEFAULT_TRANSPORT: TransportType = 'smallwebrtc';
 
 /**
  * Local production mode (the `armchair` launcher): the bot serves this build
@@ -96,6 +98,12 @@ export const TRANSPORT_FACTORIES: Partial<Record<TransportType, TransportFactory
       '@pipecat-ai/small-webrtc-transport'
     );
     return new SmallWebRTCTransport();
+  },
+  websocket: async () => {
+    const { WebSocketTransport } = await import(
+      '@pipecat-ai/websocket-transport'
+    );
+    return new WebSocketTransport();
   },
 };
 
