@@ -3,13 +3,24 @@ name = "armchair-debater"
 version = "0.1.0"
 description = "Voice AI bot built with Pipecat"
 requires-python = ">=3.11"
+# What the bot needs to run on Cloudflare: Dockerfile.cloudflare installs only this.
 dependencies = [
-    "pipecat-ai[deepgram,evals,gradium,openai,runner,silero,webrtc,websocket]>=1.4.0",
-    "pipecatcloud",
+    "pipecat-ai[deepgram,openai,runner,silero,websocket]>=1.4.0",
     "pyyaml>=6.0.3",
 ]
 
+[tool.uv]
+# A plain `uv sync` installs these too, so local play, the evals, the playtests
+# and the Pipecat Cloud image are as they were.
+default-groups = ["dev", "local"]
+
 [dependency-groups]
+# Local WebRTC, Gradium speech, the eval harness with its local speech models,
+# and Pipecat Cloud: everything the Cloudflare image has no use for.
+local = [
+    "pipecat-ai[evals,gradium,webrtc]>=1.4.0",
+    "pipecatcloud",
+]
 dev = [
     "pyright>=1.1.404,<2",
     "pytest>=9.1.1",

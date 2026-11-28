@@ -1,0 +1,9 @@
+.venv
+.env
+.env.*
+!.env.example
+__pycache__
+eval-runs
+playtest/runs
+*.eval.log
+tests

@@ -246,3 +246,8 @@ client/playwright-report/
 # Playtests: cached player lines and run output
 server/playtest/.cache/
 server/playtest/runs/
+
+# Cloudflare Worker
+cloudflare/node_modules/
+.wrangler/
+cloudflare/worker-configuration.d.ts

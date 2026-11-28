@@ -234,8 +234,7 @@ name = "armchair-debater"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "pipecat-ai", extra = ["deepgram", "evals", "runner", "webrtc", "websocket"] },
-    { name = "pipecatcloud" },
+    { name = "pipecat-ai", extra = ["deepgram", "runner", "websocket"] },
     { name = "pyyaml" },
 ]
 
@@ -246,11 +245,14 @@ dev = [
     { name = "pytest-asyncio" },
     { name = "ruff" },
 ]
+local = [
+    { name = "pipecat-ai", extra = ["evals", "webrtc"] },
+    { name = "pipecatcloud" },
+]
 
 [package.metadata]
 requires-dist = [
-    { name = "pipecat-ai", extras = ["deepgram", "evals", "gradium", "openai", "runner", "silero", "webrtc", "websocket"], specifier = ">=1.4.0" },
-    { name = "pipecatcloud" },
+    { name = "pipecat-ai", extras = ["deepgram", "openai", "runner", "silero", "websocket"], specifier = ">=1.4.0" },
     { name = "pyyaml", specifier = ">=6.0.3" },
 ]
 
@@ -260,6 +262,10 @@ dev = [
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", specifier = ">=1.4.0" },
     { name = "ruff", specifier = ">=0.12.11,<1" },
+]
+local = [
+    { name = "pipecat-ai", extras = ["evals", "gradium", "webrtc"], specifier = ">=1.4.0" },
+    { name = "pipecatcloud" },
 ]
 
 [[package]]
