@@ -8,28 +8,44 @@ export const MAX_SESSIONS = 3;
  *  minutes, so one older than that has gone without saying so. */
 export const SESSION_TTL_MS = 32 * 60 * 1000;
 
-export class Seats {
-  private readonly taken: Map<string, number>;
+export interface Seat {
+  who: string;
+  since: number;
+}
 
-  constructor(entries: Iterable<[string, number]> = []) {
+export class Seats {
+  private readonly taken: Map<string, Seat>;
+
+  constructor(entries: Iterable<[string, Seat]> = []) {
     this.taken = new Map(entries);
   }
 
-  /** Seat this session if there is room. Never the same session twice. */
-  admit(sid: string, now: number): boolean {
-    for (const [seated, since] of this.taken) {
-      if (now - since > SESSION_TTL_MS) this.taken.delete(seated);
+  private expire(now: number): void {
+    for (const [sid, seat] of this.taken) {
+      if (now - seat.since > SESSION_TTL_MS) this.taken.delete(sid);
     }
+  }
+
+  /** Seat this session for this person if there is room. Never the same session twice. */
+  admit(sid: string, who: string, now: number): boolean {
+    this.expire(now);
     if (this.taken.has(sid) || this.taken.size >= MAX_SESSIONS) return false;
-    this.taken.set(sid, now);
+    this.taken.set(sid, { who, since: now });
     return true;
+  }
+
+  /** Is this a seated game, and this person's? A session nobody was seated for
+   *  gets no container, and nobody reaches a game that is not theirs. */
+  owns(sid: string, who: string, now: number): boolean {
+    this.expire(now);
+    return this.taken.get(sid)?.who === who;
   }
 
   release(sid: string): void {
     this.taken.delete(sid);
   }
 
-  entries(): [string, number][] {
+  entries(): [string, Seat][] {
     return [...this.taken];
   }
 }

@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
+import { SESSION_HEADER, START_HEADER } from './routing';
+
 const PORT = 7860;
 /** How long the container outlives its last connection. Its seat is held until then. */
 const INACTIVITY_TIMEOUT_MS = 60 * 1000;
@@ -23,21 +25,32 @@ export class BotSession extends DurableObject<Env> {
   }
 
   async fetch(request: Request): Promise<Response> {
-    const sid = request.headers.get('x-armchair-session');
-    if (sid) await this.ctx.storage.put('sid', sid);
-
-    // Concurrent requests share one start and one wait.
-    this.starting ??= this.startAndWait().finally(() => {
-      this.starting = undefined;
-    });
-    await this.starting;
+    // Only the Worker's /start, having taken a seat in the lobby, may start
+    // the container. The Worker drops both headers from anything a browser
+    // sends, so neither can be claimed from outside.
+    if (request.headers.get(START_HEADER) === '1') {
+      const sid = request.headers.get(SESSION_HEADER);
+      if (sid) await this.ctx.storage.put('sid', sid);
+      // Concurrent requests share one start and one wait.
+      this.starting ??= this.startAndWait().finally(() => {
+        this.starting = undefined;
+      });
+    }
+    if (this.starting) await this.starting;
+    if (!this.ctx.container!.running) {
+      return new Response(JSON.stringify({ info: 'not_found', error: 'not_found' }), {
+        status: 404,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
 
     const url = new URL(request.url);
     url.protocol = 'http:';
     url.host = 'container';
     const forwarded = new Request(url, request);
     forwarded.headers.delete('host');
-    forwarded.headers.delete('x-armchair-session');
+    forwarded.headers.delete(SESSION_HEADER);
+    forwarded.headers.delete(START_HEADER);
     // Returned as it is, which is what keeps a WebSocket upgrade a WebSocket.
     return this.ctx.container!.getTcpPort(PORT).fetch(forwarded);
   }

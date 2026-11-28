@@ -28,3 +28,17 @@ export const rewriteStart = (body: StartResult, origin: string, sid: string): St
   const scheme = url.protocol === 'http:' ? 'ws' : 'wss';
   return { ...body, wsUrl: `${scheme}://${url.host}/s/${sid}/ws-client` };
 };
+
+/** Headers only the Worker may set on what it forwards to a game's container:
+ *  which session this is, and that this request is the one allowed to start it. */
+export const SESSION_HEADER = 'x-armchair-session';
+export const START_HEADER = 'x-armchair-start';
+export const INTERNAL_HEADERS = [SESSION_HEADER, START_HEADER];
+
+/** A copy of a browser's headers with the Worker's own taken out, so a client
+ *  cannot claim to be the Worker. */
+export const withoutInternalHeaders = (headers: Headers): Headers => {
+  const clean = new Headers(headers);
+  for (const name of INTERNAL_HEADERS) clean.delete(name);
+  return clean;
+};

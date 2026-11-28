@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { newSessionId, rewriteStart, sessionRoute } from '../src/routing';
+import { INTERNAL_HEADERS, newSessionId, rewriteStart, sessionRoute, withoutInternalHeaders } from '../src/routing';
 
 describe('sessionRoute', () => {
   it("finds the session and what is left of the path", () => {
@@ -44,5 +44,15 @@ describe('rewriteStart', () => {
       rewriteStart({ wsUrl: 'ws://x/ws-client', token: null, sessionId: 'x' }, 'http://localhost:8787', 'abc')
         .wsUrl,
     ).toBe('ws://localhost:8787/s/abc/ws-client');
+  });
+});
+
+describe('withoutInternalHeaders', () => {
+  it("drops the Worker's own headers from what a browser sent, keeping the rest", () => {
+    const sent = new Headers({ 'x-armchair-session': 'spoofed', 'x-armchair-start': '1', cookie: 'c' });
+    const clean = withoutInternalHeaders(sent);
+    for (const name of INTERNAL_HEADERS) expect(clean.has(name)).toBe(false);
+    expect(clean.get('cookie')).toBe('c');
+    expect(sent.has('x-armchair-session')).toBe(true); // the original is untouched
   });
 });

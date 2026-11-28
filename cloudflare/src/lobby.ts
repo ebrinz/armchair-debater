@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 
-import { Seats, StartLimiter } from './seats';
+import { Seats, StartLimiter, type Seat } from './seats';
 
 /**
  * One for the whole deployment: who is playing, and who has been starting
@@ -13,7 +13,7 @@ export class Lobby extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     void ctx.blockConcurrencyWhile(async () => {
-      this.seats = new Seats((await ctx.storage.get<[string, number][]>('seats')) ?? []);
+      this.seats = new Seats((await ctx.storage.get<[string, Seat][]>('seats')) ?? []);
       this.limiter = new StartLimiter((await ctx.storage.get<[string, number[]][]>('starts')) ?? []);
     });
   }
@@ -25,9 +25,14 @@ export class Lobby extends DurableObject<Env> {
       await this.ctx.storage.put('starts', this.limiter.entries());
       return 'slow_down';
     }
-    const seated = this.seats.admit(sid, now);
+    const seated = this.seats.admit(sid, who, now);
     await this.ctx.storage.put({ starts: this.limiter.entries(), seats: this.seats.entries() });
     return seated ? 'ok' : 'full';
+  }
+
+  /** Is this a seated game, and this person's? */
+  async owns(sid: string, who: string): Promise<boolean> {
+    return this.seats.owns(sid, who, Date.now());
   }
 
   async release(sid: string): Promise<void> {
