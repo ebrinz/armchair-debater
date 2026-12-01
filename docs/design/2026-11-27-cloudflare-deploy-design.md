@@ -4,6 +4,21 @@
 the scope in "First deploy" below · **Builds on:** everything shipped through
 `eb8ac58`; the game itself is not changed here.
 
+**Deployed 2026-12-01** at `armchair-debater.armchair-debater-cloudflare.workers.dev`,
+behind Access (one-time PIN, an email allow-list). What the build found that
+this document did not know:
+
+- **Aura-1, not Aura-2.** The gateway's websocket refuses Aura-2; the voice is
+  Aura-1's `zeus`. Its socket goes mute after about five idle seconds, so the bot
+  sends a blank line every three.
+- **Access must be a hostname application.** The Worker's own Access switch
+  blocks WebSockets.
+- **Containers need the Workers Paid plan**, and `max_instances` is not
+  supported, so the cap of three games is the Worker's own (the Lobby).
+- **A cold start is about 24 seconds.**
+- **Still unverified:** a spoken session (no unified-billing credits yet), the
+  evals under the Cloudflare model, and the spend limit on the gateway.
+
 ## First deploy (the author's decision, 2026-11-27)
 
 Stand the deployment up now and choose models later:

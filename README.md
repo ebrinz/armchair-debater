@@ -266,8 +266,8 @@ half to OpenAI:
 
 ```bash
 # server/.env — both default to the first value, and they can be mixed
-LLM_PROVIDER=general_compute | openai     # the debater, the judge, and the warm-up
-SPEECH_PROVIDER=gradium | openai | local  # speech-to-text and text-to-speech; local = Moonshine + Kokoro on this machine, for playtests
+LLM_PROVIDER=general_compute | openai | cloudflare     # the debater, the judge, and the warm-up
+SPEECH_PROVIDER=gradium | openai | local | cloudflare  # speech-to-text and text-to-speech; local = Moonshine + Kokoro on this machine, for playtests
 OPENAI_API_KEY=...                        # needed once either one says openai
 OPENAI_MODEL=gpt-4.1                      # optional; also OPENAI_STT_MODEL, OPENAI_TTS_MODEL, OPENAI_TTS_VOICE
 ```
@@ -328,6 +328,66 @@ pipecat cloud secrets set <secret_set from pcc-deploy.toml> --file .env.deploy -
 rm .env.deploy            # holds real keys; .env.* is git-ignored
 pipecat cloud deploy --yes
 ```
+
+## Deploying to Cloudflare
+
+A private copy for invited players, with everything on one Cloudflare bill: the
+arcade and a Worker at the edge, one container per game running this same bot,
+OpenAI's model through AI Gateway's unified billing, and Deepgram's speech
+(Nova-3 and Aura-1) on Workers AI. Design and reasons:
+`docs/design/2026-11-27-cloudflare-deploy-design.md`.
+
+```
+browser ── Cloudflare Access (email + one-time code)
+        └─ Worker (cloudflare/src) ── static arcade
+              ├─ Lobby: three games at once, five starts per person per ten minutes
+              └─ BotSession ── container (server/Dockerfile.cloudflare), WebSocket transport
+                                   └─ AI Gateway: LLM, speech-to-text, text-to-speech
+```
+
+**What the account needs, once**
+
+- The **Workers Paid** plan (containers require it).
+- **Unified-billing credits** in AI Gateway, with a spend limit on the gateway.
+- **Zero Trust** enabled (the free plan), a **One-time PIN** login method, and a
+  self-hosted Access application over the Worker's hostname with an Allow policy
+  listing the players' email addresses. Its team domain and audience tag go in
+  `cloudflare/wrangler.jsonc` as `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`; neither is
+  a secret. Use a hostname application, not the Worker's own "Enable Cloudflare
+  Access" switch, which blocks the game's WebSocket.
+- An API token with **Workers AI: Read** and **AI Gateway: Run**, stored as the
+  Worker's secret: `npx wrangler secret put CLOUDFLARE_API_TOKEN`.
+
+**Deploy**
+
+```bash
+cd cloudflare && npx wrangler login    # once
+./deploy.sh                            # builds the arcade and the image, uploads both
+./deploy.sh --dry-run                  # everything but the upload
+```
+
+It uses Docker if it is installed and Podman otherwise (`podman machine start`
+first). If your shell exports `CLOUDFLARE_API_TOKEN`, Wrangler uses that in place
+of its login, and the runtime token above cannot deploy: unset it for the command.
+
+**For the owner**
+
+- **Who can play:** Zero Trust → Access → Policies → *Players*. Add or remove an
+  address; it applies at once.
+- **What it costs:** the Workers plan, container minutes while a game is in play,
+  and AI Gateway credits for the model and speech. Nothing runs between games.
+- **"THE HOUSE IS OUT OF CREDIT":** top up at AI Gateway → credits. No redeploy.
+- **"THE STUDY IS FULL":** three games are in play; a seat frees a minute after a
+  game ends.
+- **A slow first START:** after a quiet spell the container takes about 25 seconds
+  to start. The screen says CONNECTING… until it has.
+- **Games end at thirty minutes** (`MAX_SESSION_MINUTES` in `wrangler.jsonc`).
+- **Logs:** dashboard → Workers & Pages → armchair-debater → Logs, and Containers
+  for the bot's own output.
+
+The Worker checks the Access login itself and refuses everything if Access is
+missing or misconfigured, so removing the Access application closes the game
+rather than opening it.
 
 ## Building with an AI coding agent
 
