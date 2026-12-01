@@ -360,6 +360,17 @@ browser ── Cloudflare Access (email + one-time code)
 
 **Deploy**
 
+Going live is a push to the `release` branch: Cloudflare (Workers Builds, on the
+Worker's Settings → Builds page) builds the arcade and the image and deploys
+them. `master` can move without touching the live game.
+
+```bash
+git push origin master:release         # what is on master goes live
+```
+
+Its settings: branch `release`, root directory `cloudflare`, deploy command
+`./deploy.sh`, preview builds off. To deploy from this machine instead:
+
 ```bash
 cd cloudflare && npx wrangler login    # once
 ./deploy.sh                            # builds the arcade and the image, uploads both
