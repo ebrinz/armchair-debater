@@ -133,10 +133,14 @@ export const announcerText = (stage: Stage): string =>
   (ANNOUNCER_SEQUENCE[stage] ?? []).map(([text]) => text).join('. ');
 
 /** The title screen's line after the bot ended the session: the reason, in the bot's words. */
+const LOST_REASONS: Record<string, string> = {
+  time_limit: 'TIME! The study closes after thirty minutes. Press START for another.',
+  out_of_credit:
+    'THE HOUSE IS OUT OF CREDIT. The game cannot go on until its owner tops up the account.',
+};
+
 export const lostMessage = (reason: string): string =>
-  reason === 'time_limit'
-    ? 'TIME! The study closes after thirty minutes. Press START for another.'
-    : `Connection lost: ${reason}. Press START to play again.`;
+  LOST_REASONS[reason] ?? `Connection lost: ${reason}. Press START to play again.`;
 
 /** The Worker's reasons for refusing to start a game, in the arcade's words. */
 const START_REFUSALS: Record<string, string> = {

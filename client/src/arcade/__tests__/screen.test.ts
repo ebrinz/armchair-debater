@@ -92,6 +92,11 @@ describe('the lost-session line', () => {
       'TIME! The study closes after thirty minutes. Press START for another.'
     );
   });
+  it('says the house has run out of credit, and whose job that is', () => {
+    expect(lostMessage('out_of_credit')).toBe(
+      'THE HOUSE IS OUT OF CREDIT. The game cannot go on until its owner tops up the account.'
+    );
+  });
 });
 
 describe('the line when a game could not be started', () => {

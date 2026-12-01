@@ -150,7 +150,12 @@ def session_lost(frame) -> dict | None:
     A service that gives up (a speech websocket that could not reconnect) marks
     itself unusable before its error reaches the worker, and the bot would
     otherwise play on deaf, or mute, until the idle timeout.
+
+    A refused payment (HTTP 402: the account has no credit left) is lost too:
+    the service stays usable, but every turn after it would be refused the same.
     """
+    if getattr(frame.exception, "status_code", None) == 402:
+        return {"type": "session_lost", "reason": "out_of_credit"}
     processor = frame.processor
     if processor is None or processor.is_usable:
         return None

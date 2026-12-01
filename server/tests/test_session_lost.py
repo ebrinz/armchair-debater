@@ -88,3 +88,28 @@ async def test_a_session_already_lost_is_not_ended_again_by_its_time_limit():
     await session_cap.start(worker, 0.01)
 
     assert calls == ["told", "ended"]
+
+
+def refused_payment() -> ErrorFrame:
+    # What the LLM service pushes when Cloudflare has no credit left to bill:
+    # the provider's own exception, with the HTTP status on it.
+    return ErrorFrame(
+        error="Error during completion: Error code: 402 - Insufficient unified billing credits.",
+        processor=SimpleNamespace(is_usable=True, name="QuietOpenAILLMService#0"),
+        exception=SimpleNamespace(status_code=402),
+    )
+
+
+def test_a_refused_payment_is_a_lost_session_with_its_own_reason():
+    # Every later turn would be refused too, and the player would wait on
+    # CONNECTING… for a first line that never comes (the first deploy, 2026-12-01).
+    assert bot.session_lost(refused_payment()) == {
+        "type": "session_lost",
+        "reason": "out_of_credit",
+    }
+
+
+def test_another_refusal_from_the_llm_is_still_a_passing_error():
+    frame = refused_payment()
+    frame.exception = SimpleNamespace(status_code=429)
+    assert bot.session_lost(frame) is None
