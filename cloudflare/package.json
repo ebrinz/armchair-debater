@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "typescript": "^5.9.0",
-    "vitest": "^3.2.0",
+    "vitest": "^4.1.0",
     "wrangler": "^4.166.0"
   },
   "dependencies": {
