@@ -46,8 +46,6 @@ def test_a_debate_runs_setup_three_rounds_a_two_part_cross_examination_and_a_ver
     assert CONFIG.initial_node == "mode_select"
     assert targets(CONFIG.nodes["mode_select"]) == {
         "debate": "setup",
-        "sparring": "spar_setup",
-        "explore": "explore",
         "learn": "tutor_setup",
     }
     assert walk("setup") == [
@@ -82,27 +80,15 @@ def test_both_cross_examination_nodes_show_the_client_one_stage():
     assert stages["crossexam_answer"] == []
 
 
-def test_sparring_is_a_setup_one_node_of_questions_and_a_finding():
-    assert walk("spar_setup") == ["spar_setup", "sparring", "spar_verdict"]
-    # The questions node leads back to itself until the fifth answer.
-    assert targets(CONFIG.nodes["sparring"]) == {"more": "sparring", "done": "spar_verdict"}
-
-
-def test_the_explorer_is_one_node_with_a_tool_that_stays_in_it():
-    show = next(f for f in CONFIG.nodes["explore"].functions if f.name == "show_theory")
-    assert show.transition_to is None
-    assert walk("explore") == ["explore"]
-
-
 def test_every_mode_has_a_way_back_to_the_front_door():
-    for last in ("verdict", "spar_verdict", "explore", "lesson_report"):
+    for last in ("verdict", "lesson_report"):
         assert "mode_select" in targets(CONFIG.nodes[last]).values(), last
 
 
 def test_the_scorer_hears_every_debate_node_and_only_those():
     debate_nodes = {"opening", "rebuttal", "crossexam_question", "crossexam_answer", "closing"}
     assert debate_nodes <= set(CONFIG.nodes)
-    assert set(scorer.ANSWER_NODES) == {"sparring", "check"} <= set(CONFIG.nodes)
+    assert set(scorer.ANSWER_NODES) == {"check"} <= set(CONFIG.nodes)
     assert set(scorer.HEARD_NODES) == debate_nodes | set(scorer.ANSWER_NODES) | {"lesson"}
     assert set(scorer.UNSCORED_NODES) == {"crossexam_question", "lesson"}
     assert set(scorer.UNSCORED_NODES) <= set(scorer.HEARD_NODES)
@@ -123,18 +109,12 @@ def test_a_lesson_is_a_pick_four_steps_three_checks_and_a_report():
     assert targets(CONFIG.nodes["check"]) == {"more": "check", "done": "lesson_report", "main_menu": "mode_select"}
 
 
-def test_the_report_hands_off_to_sparring_and_the_debate_with_the_theory_in_hand():
+def test_the_report_hands_off_to_the_debate_with_the_theory_in_hand():
     assert transitions(CONFIG.nodes["lesson_report"]) == {
-        "spar_this": {"ok": "sparring"},
         "debate_this": {"ok": "opening"},
         "learn_again": "tutor_setup",
         "main_menu": "mode_select",
     }
-
-
-def test_sparring_speaks_as_the_examiner_however_it_is_entered():
-    # spar_this skips spar_setup, so the questions node must carry the role itself.
-    assert CONFIG.nodes["sparring"].role_message == CONFIG.nodes["spar_setup"].role_message
 
 
 def test_the_lesson_and_check_nodes_emit_their_stages():
@@ -167,3 +147,24 @@ def test_the_opening_speaks_as_the_debater_however_it_is_entered():
 def test_the_lesson_prompt_takes_its_card_from_lesson_card():
     text = " ".join(m["content"] for m in CONFIG.nodes["lesson"].model_dump()["task_messages"])
     assert "{{ lesson_card }}" in text and "{{ user_card }}" not in text
+
+
+def test_the_study_has_two_modes_and_nothing_left_of_the_others():
+    # Sparring and the explorer were removed on 2026-12-06.
+    assert set(CONFIG.nodes) == {
+        "mode_select",
+        "setup",
+        "opening",
+        "rebuttal",
+        "crossexam_question",
+        "crossexam_answer",
+        "closing",
+        "verdict",
+        "tutor_setup",
+        "lesson",
+        "check",
+        "lesson_report",
+    }
+    prompts = " ".join(str(node.model_dump()) for node in CONFIG.nodes.values()).lower()
+    for word in ("spar", "explor", "examiner"):
+        assert word not in prompts, word

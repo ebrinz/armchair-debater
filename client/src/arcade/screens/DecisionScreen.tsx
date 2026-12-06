@@ -20,8 +20,7 @@ export interface DecisionScreenProps {
   onMenu: () => void;
   /** No Pipecat client behind the UI, so no transcript button in the box. */
   mock?: boolean;
-  /** Learn mode's two hand-offs: the next rungs. Absent outside learn mode. */
-  onSpar?: () => void;
+  /** Learn mode's hand-off: the next rung. Absent outside learn mode. */
   onDebate?: () => void;
   /** Live audio levels, 0..1: the verdict is read aloud, so mouths still move. */
   userLevel?: number;
@@ -66,7 +65,6 @@ export const DecisionScreen = ({
   snapshot,
   onRematch,
   onMenu,
-  onSpar,
   onDebate,
   userLevel = 0,
   botLevel = 0,
@@ -119,7 +117,7 @@ export const DecisionScreen = ({
   const solo = isSolo(snapshot.mode);
   const winner: Side | null =
     verdict && verdict.winner !== 'draw' ? verdict.winner : null;
-  // The examiner has nothing at stake, so it neither celebrates nor slumps.
+  // The tutor has nothing at stake, so it neither celebrates nor slumps.
   const poses = winner
     ? ({
         user: winner === 'user' ? 'win' : 'lose',
@@ -148,7 +146,7 @@ export const DecisionScreen = ({
             reach a screen reader through the app's one live region. */}
         <div className="decision__plate" aria-hidden="true">
           <p className="decision__title pixel-text">
-            {learn ? 'THE REPORT' : solo ? 'THE FINDING' : 'JUDGE’S DECISION'}
+            {learn ? 'THE REPORT' : 'JUDGE’S DECISION'}
           </p>
 
           {verdict && phase >= COUNT && (
@@ -156,7 +154,7 @@ export const DecisionScreen = ({
               <span className={`decision__num decision__num--${winner === 'user' ? 'win' : 'lose'}`}>
                 {counted(snapshot.user.health)}
               </span>
-              {/* One bar, one number: sparring has nobody on the other side. */}
+              {/* One bar, one number: a lesson has nobody on the other side. */}
               {!solo && (
                 <>
                   {' — '}
@@ -189,8 +187,6 @@ export const DecisionScreen = ({
               {asked ? (
                 learn ? (
                   'ONCE MORE, FROM THE TOP…'
-                ) : solo ? (
-                  'FIVE MORE QUESTIONS…'
                 ) : (
                   'HERE COMES A NEW CHALLENGER…'
                 )
@@ -212,16 +208,6 @@ export const DecisionScreen = ({
             >
               {solo ? 'AGAIN' : 'REMATCH'}
             </PixelButton>
-            {learn && onSpar && (
-              <PixelButton
-                onClick={() => {
-                  setAsked(true);
-                  onSpar();
-                }}
-              >
-                SPAR WITH IT
-              </PixelButton>
-            )}
             {learn && onDebate && (
               <PixelButton
                 onClick={() => {

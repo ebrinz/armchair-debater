@@ -1,8 +1,6 @@
 import cards from './fixtures/theory-cards.json';
 import debate from './fixtures/debate-state.json';
-import explore from './fixtures/explore-state.json';
 import learn from './fixtures/learn-state.json';
-import sparring from './fixtures/sparring-state.json';
 import { useArcadeStore } from './store';
 import type { DebateSnapshot, Mode } from './types';
 
@@ -18,15 +16,13 @@ const VERDICT_HOLD_STEPS = 8;
 
 const FIXTURES: Record<Mode, DebateSnapshot[]> = {
   debate: debate as DebateSnapshot[],
-  sparring: sparring as DebateSnapshot[],
-  explore: explore as DebateSnapshot[],
   learn: learn as DebateSnapshot[],
 };
 
-/** `?mock` replays the debate; `?mock=sparring` and `?mock=explore` the other two. */
+/** `?mock` replays the debate; `?mock=learn` the lesson. */
 export const mockKind = (search: string): Mode => {
   const value = new URLSearchParams(search).get('mock');
-  return value === 'sparring' || value === 'explore' || value === 'learn' ? value : 'debate';
+  return value === 'learn' ? value : 'debate';
 };
 
 /** `?frame=n` pins fixture frame n, for tests that must land on one exact screen. */

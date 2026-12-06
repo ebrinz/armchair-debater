@@ -1,13 +1,12 @@
 import type { DebateSnapshot, Stage } from './types';
 
-export type Screen = 'title' | 'mode' | 'select' | 'versus' | 'fight' | 'decision' | 'explore' | 'lesson';
+export type Screen = 'title' | 'mode' | 'select' | 'versus' | 'fight' | 'decision' | 'lesson';
 
 /** Which screen to show. A pure function of the server's state, so the UI cannot drift from it. */
 export const screenFor = (connected: boolean, snapshot: DebateSnapshot | null): Screen => {
   if (!connected) return 'title';
   // Connected with nothing heard yet: the front door is where everything starts.
   if (!snapshot || snapshot.stage === 'mode') return 'mode';
-  if (snapshot.stage === 'explore') return 'explore';
   if (snapshot.stage === 'lesson') return 'lesson';
   // The lock-in: both sides matched to a theory, the first round not yet begun.
   if (snapshot.stage === 'setup') return splashKey(snapshot) ? 'versus' : 'select';
@@ -51,8 +50,6 @@ export const nextSplash = (state: SplashState, key: string | null): SplashState 
 
 export const ROUND_LABELS: Record<Stage, string> = {
   mode: 'CHOOSE YOUR GAME',
-  sparring: 'EXAMINATION',
-  explore: 'THE DECK',
   lesson: 'THE LESSON',
   check: 'THE CHECK',
   setup: 'CHOOSE YOUR THEORY',
@@ -75,13 +72,11 @@ export const roundNumber = (stage: Stage): number =>
     crossexam: 3,
     closing: ROUNDS,
     verdict: ROUNDS,
-    sparring: 0,
-    explore: 0,
     lesson: 0,
     check: 0,
   })[stage];
 
-/** What the plate between the bars says: rounds in a debate, questions in sparring. */
+/** What the plate between the bars says: rounds in a debate, steps and questions in a lesson. */
 export interface Plate {
   title: string;
   sub: string;
@@ -96,8 +91,7 @@ export const plateFor = (snapshot: DebateSnapshot): Plate => {
   }
   if (snapshot.question) {
     const { number, of } = snapshot.question;
-    const what = snapshot.mode === 'learn' ? 'CHECK' : 'QUESTION';
-    return { title: `${what} ${number}`, sub: `OF ${of}`, pips: of, lit: number };
+    return { title: `CHECK ${number}`, sub: `OF ${of}`, pips: of, lit: number };
   }
   const [title, ...rest] = ROUND_LABELS[snapshot.stage].split(' · ');
   return { title, sub: rest.join(' · '), pips: ROUNDS, lit: roundNumber(snapshot.stage) };
@@ -113,10 +107,6 @@ export const ANNOUNCER_SEQUENCE: Partial<Record<Stage, Array<[text: string, ms: 
     ['FIGHT!', 700],
   ],
   rebuttal: [['ROUND 2', 900]],
-  sparring: [
-    ['EXAMINATION', 900],
-    ['BEGIN!', 700],
-  ],
   crossexam: [
     ['ROUND 3', 900],
     ['CROSS-EXAMINE!', 800],

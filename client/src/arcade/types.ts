@@ -11,13 +11,11 @@ export type Stage =
   | 'crossexam'
   | 'closing'
   | 'verdict'
-  | 'sparring'
-  | 'explore'
   | 'lesson'
   | 'check';
 
 /** What the player chose at the front door. */
-export type Mode = 'debate' | 'sparring' | 'explore' | 'learn';
+export type Mode = 'debate' | 'learn';
 export type Side = 'user' | 'bot';
 
 export interface Debater {
@@ -45,12 +43,10 @@ export interface DebateSnapshot {
   bot: Debater;
   last_hit: Hit | null;
   verdict: Verdict | null;
-  /** `null` until chosen. A server from before the modes sends none of these
-   *  three; the store fills them in as `null`, which reads as a debate. */
+  /** `null` until chosen. A server from before the modes sends neither of these
+   *  two; the store fills them in as `null`, which reads as a debate. */
   mode: Mode | null;
-  /** The explorer: the card being talked about. */
-  focus: string | null;
-  /** Sparring: which question this is. */
+  /** The check: which question this is. */
   question: { number: number; of: number } | null;
   /** The tutor: which step of the lesson this is. */
   lesson: { step: number; of: number; title: string } | null;
@@ -79,12 +75,10 @@ export interface TheoryCardsMessage {
 const hasType = (data: unknown, type: string): boolean =>
   typeof data === 'object' && data !== null && (data as { type?: unknown }).type === type;
 
-const MODE_NAMES: readonly string[] = ['debate', 'sparring', 'explore', 'learn'];
+const MODE_NAMES: readonly string[] = ['debate', 'learn'];
 
 const STAGES: readonly string[] = [
   'mode',
-  'sparring',
-  'explore',
   'lesson',
   'check',
   'setup',
@@ -125,7 +119,6 @@ export const isDebateSnapshot = (data: unknown): data is DebateSnapshot => {
     (s.verdict == null || isVerdict(s.verdict)) &&
     (s.floor == null || SIDES.includes(s.floor as unknown as string)) &&
     (s.mode == null || MODE_NAMES.includes(s.mode as unknown as string)) &&
-    (s.focus == null || typeof s.focus === 'string') &&
     (s.question == null ||
       (typeof s.question === 'object' &&
         typeof s.question.number === 'number' &&

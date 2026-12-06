@@ -235,36 +235,6 @@ async def test_the_scorer_knows_who_has_been_heard_in_a_node_and_forgets_on_rese
     assert rig.scorer.heard("crossexam_answer", "bot") == 0
 
 
-async def test_in_sparring_the_question_is_heard_and_the_answer_is_scored_as_an_answer():
-    answers = []
-
-    async def score_answer(**kwargs):
-        answers.append(kwargs)
-        return TurnScore(12, 3, "Half an answer.")
-
-    rig = Rig()
-    rig.scorer._score_answer = score_answer
-    await rig.state.set_mode("sparring")
-    await rig.state.set_solo("gwt", "Global Workspace Theory")
-    rig.stage = "sparring"
-
-    rig.scorer.submit("bot", "Would a broadcasting computer be conscious?")
-    rig.scorer.submit("user", "Maybe.")
-    rig.scorer.answer_complete("sparring")  # answer_heard says the answer is whole
-    await rig.scorer.drain()
-
-    assert rig.calls == []  # the debate's judge is not asked
-    assert answers == [
-        {
-            "theory": "Global Workspace Theory",
-            "history": [("bot", "Would a broadcasting computer be conscious?")],
-            "answer": "Maybe.",
-        }
-    ]
-    assert rig.state.health == {"user": 88, "bot": 100}
-    assert rig.scorer.heard("sparring", "bot") == 1
-
-
 async def test_in_a_check_the_question_is_heard_and_the_answer_is_scored_against_the_rubric():
     checks = []
 
@@ -313,27 +283,28 @@ async def test_the_lesson_is_heard_but_nothing_in_it_is_scored():
 
 
 async def test_an_answer_split_by_a_pause_is_scored_once_when_it_is_complete():
-    # Found by the sparring_happy playtest: a pause mid-answer made two user turns,
-    # each scored as a dodge, and five sound answers took integrity to zero.
+    # Found by a playtest: a pause mid-answer made two user turns, each scored as
+    # a dodge, and sound answers took the bar to zero.
     answers = []
 
-    async def score_answer(**kwargs):
+    async def score_understanding(**kwargs):
         answers.append(kwargs)
         return TurnScore(5, 0, "Answered.")
 
     rig = Rig()
-    rig.scorer._score_answer = score_answer
-    await rig.state.set_mode("sparring")
-    await rig.state.set_solo("gwt", "Global Workspace Theory")
-    rig.stage = "sparring"
+    rig.scorer._score_understanding = score_understanding
+    await rig.state.set_mode("learn")
+    await rig.state.set_solo("gwt", "Global Workspace Theory", "The Tutor")
+    rig.stage = "check"
 
     rig.scorer.submit("bot", "Why should broadcast feel like anything?")
     rig.scorer.submit("user", "Being globally available,")
     rig.scorer.submit("user", "is what we mean by experience.")
     await rig.scorer.drain()
     assert answers == []  # nothing is scored until the answer is complete
+    assert rig.calls == []  # and the debate's judge is never asked
 
-    rig.scorer.answer_complete("sparring")
+    rig.scorer.answer_complete("check")
     await rig.scorer.drain()
     assert len(answers) == 1
     assert answers[0]["answer"] == "Being globally available, is what we mean by experience."
@@ -343,7 +314,7 @@ async def test_an_answer_split_by_a_pause_is_scored_once_when_it_is_complete():
     # The next question starts a fresh answer.
     rig.scorer.submit("bot", "Would a broadcasting computer be conscious?")
     rig.scorer.submit("user", "Maybe.")
-    rig.scorer.answer_complete("sparring")
+    rig.scorer.answer_complete("check")
     await rig.scorer.drain()
     assert [a["answer"] for a in answers] == [
         "Being globally available, is what we mean by experience.",
@@ -379,12 +350,11 @@ async def test_a_check_answer_is_scored_once_against_the_rubric_current_when_it_
 
 async def test_completing_an_answer_nobody_gave_scores_nothing():
     rig = Rig()
-    rig.stage = "sparring"
+    rig.stage = "check"
     rig.scorer.submit("bot", "A question.")
-    rig.scorer.answer_complete("sparring")
+    rig.scorer.answer_complete("check")
     await rig.scorer.drain()
     assert rig.state.hits == []
-
 
 
 async def test_a_held_part_is_judged_against_the_question_current_when_the_answer_completes():
@@ -416,20 +386,20 @@ async def test_a_held_part_is_judged_against_the_question_current_when_the_answe
 async def test_without_a_named_question_the_last_bot_turn_is_the_question():
     answers = []
 
-    async def score_answer(**kwargs):
+    async def score_understanding(**kwargs):
         answers.append(kwargs)
         return TurnScore(0, 0, "ok")
 
     rig = Rig()
-    rig.scorer._score_answer = score_answer
-    rig.stage = "sparring"
+    rig.scorer._score_understanding = score_understanding
+    rig.stage = "check"
     rig.scorer.submit("bot", "Q1?")
     rig.scorer.submit("user", "part,")
     rig.scorer.submit("bot", "Q2?")
     rig.scorer.submit("user", "rest.")
-    rig.scorer.answer_complete("sparring")
+    rig.scorer.answer_complete("check")
     await rig.scorer.drain()
-    assert answers[0]["history"][-1] == ("bot", "Q2?")
+    assert answers[0]["question"] == "Q2?"
 
 
 # --- a debate round lands when it is complete --------------------------------------
@@ -486,3 +456,13 @@ async def test_reset_drops_a_round_still_held():
     await rig.scorer.drain()
     assert rig.state.hits == []
     assert [c["turn"] for c in rig.calls] == ["first"]
+
+
+async def test_nothing_said_in_a_node_the_game_no_longer_has_is_heard():
+    rig = Rig()
+    rig.stage = "sparring"  # removed 2026-12-06
+    rig.scorer.submit("bot", "A question.")
+    rig.scorer.submit("user", "An answer.")
+    await rig.scorer.drain()
+    assert rig.scorer.heard("sparring", "bot") == 0
+    assert not hasattr(rig.scorer, "_score_answer")

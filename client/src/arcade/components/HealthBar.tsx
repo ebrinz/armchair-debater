@@ -3,7 +3,7 @@ export interface HealthBarProps {
   label: string;
   theory: string | null;
   health: number;
-  /** Someone with no bar to lose — sparring's examiner. The name plate stays,
+  /** Someone with no bar to lose — the tutor. The name plate stays,
    *  so the HUD keeps its two sides; the number and the meter do not exist. */
   barless?: boolean;
 }

@@ -17,8 +17,8 @@ from pipecat.services.settings import TTSSettings
 
 import knowledge
 import providers
-from debate_state import EXAMINER, MODES, TUTOR
-from judge import JudgeError, write_finding, write_rationale, write_report
+from debate_state import MODES, TUTOR
+from judge import JudgeError, write_rationale, write_report
 
 _WINNER_TEXT = {
     "user": "The user wins.",
@@ -44,20 +44,13 @@ async def choose_mode(flow_manager: FlowManager, mode: str):
     """Record what the user wants to do.
 
     Args:
-        mode: "debate" to argue a theory against you, "sparring" to have their own
-            view examined with questions, "explore" to be shown round the theories,
-            or "learn" to be taught one theory.
+        mode: "debate" to argue a theory against you, or "learn" to be taught
+            one theory.
     """
     if mode not in MODES:
         return {"status": "unknown_mode", "valid_modes": list(MODES)}, TRANSITION_IN_YAML
     await flow_manager.state["debate"].set_mode(mode)
     return {"status": mode}, TRANSITION_IN_YAML
-
-
-async def emit_question(action: dict, flow_manager: FlowManager) -> None:
-    """Pre-action: tell the client which sparring question this is."""
-    state = flow_manager.state
-    await state["debate"].set_question(state["spar_q"], SPAR_QUESTIONS)
 
 
 async def use_voice(action: dict, flow_manager: FlowManager) -> None:
@@ -135,128 +128,6 @@ async def answer_given(flow_manager: FlowManager):
         }, TRANSITION_IN_YAML
     flow_manager.state["scorer"].round_complete("crossexam_answer")
     return {"status": "ok"}, TRANSITION_IN_YAML
-
-
-SPAR_QUESTIONS = 5
-
-
-async def _seat_for_sparring(flow_manager: FlowManager, user: knowledge.Theory) -> dict:
-    """Seat the player alone with their theory, facing the examiner, at question one."""
-    state = flow_manager.state
-    state.update(
-        user_card=knowledge.brief(user),
-        user_theory_name=user.name,
-        bot_theory_name=EXAMINER,
-        spar_q=1,
-    )
-    state.pop("finding_task", None)
-    state["scorer"].reset()
-    await state["debate"].set_solo(user.id, user.name)
-    return {"status": "ok", "user_theory": user.name}
-
-
-async def take_position(flow_manager: FlowManager, user_theory: str):
-    """Record the theory whose defence you are about to examine.
-
-    Call this once you know the user's view. Use an id from the theory index.
-
-    Args:
-        user_theory: The id of the theory closest to the view the user described.
-    """
-    user = knowledge.get(user_theory)
-    if user is None:
-        return {"status": "unknown_theory", "valid_ids": knowledge.ids()}, TRANSITION_IN_YAML
-    return await _seat_for_sparring(flow_manager, user), TRANSITION_IN_YAML
-
-
-async def answer_heard(flow_manager: FlowManager):
-    """The user has answered the question you just asked.
-
-    Call this as soon as they have answered, without replying to the answer.
-    """
-    state = flow_manager.state
-    asked = state["scorer"].heard("sparring", "bot")
-    # The same guard as cross-examination: this is visit number `spar_q` to the
-    # node, so the examiner must have finished that many turns in it. Otherwise
-    # what the user said was a barge-in, not an answer, and it burns no question.
-    if asked < state["spar_q"]:
-        return {
-            "status": "ask_first",
-            "instruction": "You have not asked this question yet. Ask it now.",
-        }, TRANSITION_IN_YAML
-    state["scorer"].answer_complete("sparring")
-    if state["spar_q"] < SPAR_QUESTIONS:
-        state["spar_q"] += 1
-        return {
-            "status": "more",
-            "question": state["spar_q"],
-            "of": SPAR_QUESTIONS,
-        }, TRANSITION_IN_YAML
-
-    # The fifth answer. As with the debate's verdict, a repeat or a parallel call
-    # shares one decision, and a failed one is not remembered.
-    if "finding_task" not in state:
-        state["finding_task"] = asyncio.ensure_future(_find(flow_manager))
-    try:
-        return await state["finding_task"], TRANSITION_IN_YAML
-    except BaseException:
-        state.pop("finding_task", None)
-        raise
-
-
-def fallback_finding(hits: list[dict]) -> str:
-    """What to say when the judge cannot write the finding."""
-    if not hits:
-        return "The judge could not score this examination, so the bar stands alone."
-    costliest = max(hits, key=lambda hit: hit["damage"])
-    return f"The question that cost the most was this. {costliest['reason']}"
-
-
-async def _find(flow_manager: FlowManager) -> dict:
-    state = flow_manager.state
-    debate, scorer = state["debate"], state["scorer"]
-
-    scorer.close()
-    await flow_manager.worker.queue_frames(
-        [TTSSpeakFrame("Thank you. Let me weigh your answers.", append_to_context=False)]
-    )
-    await scorer.drain()
-
-    integrity = debate.health["user"]
-    try:
-        finding = await write_finding(
-            theory=state["user_theory_name"], health=integrity, hits=list(debate.hits)
-        )
-    except JudgeError:
-        finding = fallback_finding(debate.hits)
-    await debate.set_verdict(finding)
-
-    holds = debate.winner() == "user"
-    state["finding_text"] = (
-        f"Integrity of the user's position: {integrity} out of 100. "
-        f"{'The view held.' if holds else 'The view did not hold.'} The finding: {finding}"
-    )
-    return {"status": "done", "integrity": integrity, "holds": holds}
-
-
-async def show_theory(flow_manager: FlowManager, theory_id: str):
-    """Turn to a theory's card, to talk about it.
-
-    Call this whenever the conversation turns to a theory, before you describe it:
-    it shows the user that card and gives you what is on it.
-
-    Args:
-        theory_id: The id of the theory, from the theory index.
-    """
-    theory = knowledge.get(theory_id)
-    if theory is None:
-        return {"status": "unknown_theory", "valid_ids": knowledge.ids()}, TRANSITION_IN_YAML
-    await flow_manager.state["debate"].set_focus(theory.id)
-    return {
-        "status": "shown",
-        "card": knowledge.brief(theory),
-        "rivals": [knowledge.THEORIES[rival].name for rival in theory.rivals],
-    }, TRANSITION_IN_YAML
 
 
 # --- the tutor -------------------------------------------------------------------
@@ -348,8 +219,8 @@ async def step_done(flow_manager: FlowManager):
     Call this when they say the step is clear or ask to go on, without replying first.
     """
     state = flow_manager.state
-    # The same guard as sparring: this is visit number `lesson_step` to the node,
-    # so the tutor must have finished that many turns in it. Otherwise the user
+    # This is visit number `lesson_step` to the node, so the tutor must have
+    # finished that many turns in it. Otherwise the user
     # spoke over the tutor before the step was taught, and it must not be skipped.
     if state["scorer"].heard("lesson", "bot") < state["lesson_step"]:
         return {
@@ -450,17 +321,6 @@ async def _report(flow_manager: FlowManager) -> dict:
         f"{'They have got it.' if got_it else 'Not yet.'} The report: {report}"
     )
     return {"status": "done", "grasp": grasp, "got_it": got_it}
-
-
-async def spar_this(flow_manager: FlowManager):
-    """Take the theory just learned into sparring: the examiner's five questions.
-
-    Call only when the user asks to spar with, defend, or be questioned on this theory.
-    """
-    state = flow_manager.state
-    theory = _lesson_theory(state)
-    await state["debate"].set_mode("sparring")
-    return await _seat_for_sparring(flow_manager, theory), TRANSITION_IN_YAML
 
 
 async def debate_this(flow_manager: FlowManager):

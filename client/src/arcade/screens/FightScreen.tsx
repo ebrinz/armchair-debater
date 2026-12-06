@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { feltDamage, isSolo, questionerName } from '../battleText';
+import { QUESTIONER, feltDamage, isSolo } from '../battleText';
 import type { HitTier } from '../battleText';
 import { Announcer } from '../components/Announcer';
 import { Armchair } from '../components/Armchair';
@@ -62,21 +62,21 @@ export const FightScreen = ({
   text,
 }: FightScreenProps) => {
   const hit = snapshot.last_hit;
-  // The effects are tiered on how hard the hit should feel, which in sparring is
+  // The effects are tiered on how hard the hit should feel, which in a check is
   // not its face value; the number that floats up is always the real one.
   const felt = hit ? { ...hit, damage: feltDamage(hit, snapshot.mode) } : null;
   const fx = useHitEffects(hitCount, felt, frozen);
   const tier = fx.tier;
   const solo = isSolo(snapshot.mode);
   // In a debate the side that lands a hit is the side that shakes one off. In
-  // sparring every hit is the examiner's question, and what is won back is the
+  // a check every hit is the tutor's question, and what is won back is the
   // player's.
   const healedSide: Side | null = fx.healed ? (solo ? 'user' : fx.healed) : null;
   // The blow, and a beat later the shake-off if the speaker recovered. `frozen`
   // is the decision screen's replay of this HUD, where nothing lands.
   useSfx(!frozen && hit && tier ? sfxForHit(tier) : null, hitCount);
   useSfx(!frozen && hit && hit.recovery > 0 ? 'heal' : null, hitCount, 420);
-  // The decision screen freezes the fight, but the verdict, finding and report
+  // The decision screen freezes the fight, but the verdict and report
   // are read aloud, so the speaker's mouth still follows the voice.
   const level = { user: userLevel, bot: botLevel };
   const debater = { user: snapshot.user, bot: snapshot.bot };
@@ -107,14 +107,8 @@ export const FightScreen = ({
         <RoundPlate snapshot={snapshot} />
         <HealthBar
           side="bot"
-          label={solo ? questionerName(snapshot.mode) : 'CPU THE HOUSE'}
-          theory={
-            snapshot.mode === 'learn'
-              ? 'checks your grasp'
-              : solo
-                ? 'asks the questions'
-                : snapshot.bot.theory_name
-          }
+          label={solo ? QUESTIONER : 'CPU THE HOUSE'}
+          theory={solo ? 'checks your grasp' : snapshot.bot.theory_name}
           health={snapshot.bot.health}
           barless={solo}
         />

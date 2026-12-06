@@ -15,7 +15,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": null,
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": null
@@ -36,7 +35,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": null
@@ -57,7 +55,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": null
@@ -78,7 +75,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": null
@@ -99,7 +95,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "bot"
@@ -125,7 +120,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "user"
@@ -151,7 +145,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "bot"
@@ -177,7 +170,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "user"
@@ -203,7 +195,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "bot"
@@ -229,7 +220,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "user"
@@ -255,7 +245,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "user"
@@ -281,7 +270,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "bot"
@@ -307,7 +295,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "user"
@@ -333,7 +320,6 @@
     },
     "verdict": null,
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "bot"
@@ -362,7 +348,6 @@
       "rationale": "The logic-gate objection was never fully answered. The challenger also closed on the stronger point about testability."
     },
     "mode": "debate",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": "bot"

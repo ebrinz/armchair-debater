@@ -262,7 +262,7 @@ async def test_use_voice_switches_the_tts_voice_with_a_frame_in_order(monkeypatc
 async def test_choose_mode_records_the_mode_and_reports_it_for_the_flow_to_branch_on():
     fm = FakeFlowManager()
 
-    for mode in ("debate", "sparring", "explore"):
+    for mode in ("debate", "learn"):
         result, nxt = await handlers.choose_mode(fm, mode=mode)
         assert result == {"status": mode}
         assert nxt is TRANSITION_IN_YAML
@@ -272,135 +272,13 @@ async def test_choose_mode_records_the_mode_and_reports_it_for_the_flow_to_branc
 async def test_choose_mode_turns_down_anything_else_and_stays_put():
     fm = FakeFlowManager()
 
-    result, _ = await handlers.choose_mode(fm, mode="karaoke")
+    # Sparring and the explorer were modes once (removed 2026-12-06).
+    for mode in ("karaoke", "sparring", "explore"):
+        result, _ = await handlers.choose_mode(fm, mode=mode)
 
-    assert result["status"] == "unknown_mode"
-    assert result["valid_modes"] == ["debate", "sparring", "explore", "learn"]
-    assert fm.state["debate"].snapshot()["mode"] is None
-
-
-# --- sparring -------------------------------------------------------------------
-
-
-async def sparring_at(question: int, monkeypatch, heard_by_examiner: int | None = None):
-    fm = FakeFlowManager()
-    await fm.state["debate"].set_mode("sparring")
-    await handlers.take_position(fm, user_theory="gwt")
-    fm.state["spar_q"] = question
-    fm.state["scorer"].heard_turns[("sparring", "bot")] = (
-        question if heard_by_examiner is None else heard_by_examiner
-    )
-    fm.state["scorer"].log.clear()
-    return fm
-
-
-async def test_take_position_seats_the_player_alone_and_resets():
-    fm = FakeFlowManager()
-    await fm.state["debate"].set_mode("sparring")
-
-    result, nxt = await handlers.take_position(fm, user_theory="gwt")
-
-    assert result == {"status": "ok", "user_theory": "Global Workspace Theory"}
-    assert nxt is TRANSITION_IN_YAML
-    assert fm.state["scorer"].log == ["reset"]
-    assert fm.state["spar_q"] == 1
-    assert fm.state["user_theory_name"] == "Global Workspace Theory"
-    assert fm.state["bot_theory_name"] == "The Examiner"
-    assert "Known objections" in fm.state["user_card"]
-    snapshot = fm.state["debate"].snapshot()
-    assert snapshot["user"]["theory_id"] == "gwt" and snapshot["bot"]["theory_id"] is None
-
-
-async def test_take_position_reports_an_unknown_id():
-    fm = FakeFlowManager()
-    result, _ = await handlers.take_position(fm, user_theory="nope")
-    assert result["status"] == "unknown_theory"
-
-
-async def test_answer_heard_moves_to_the_next_question(monkeypatch):
-    fm = await sparring_at(2, monkeypatch)
-
-    result, nxt = await handlers.answer_heard(fm)
-
-    assert result == {"status": "more", "question": 3, "of": 5}
-    assert nxt is TRANSITION_IN_YAML
-    assert fm.state["spar_q"] == 3
-
-
-async def test_answer_heard_waits_until_the_examiner_has_asked(monkeypatch):
-    # Two questions asked so far, and this is the third visit: a barge-in before
-    # the third question is not an answer to it.
-    fm = await sparring_at(3, monkeypatch, heard_by_examiner=2)
-
-    result, _ = await handlers.answer_heard(fm)
-
-    assert result["status"] == "ask_first"
-    assert fm.state["spar_q"] == 3
-
-
-async def test_the_fifth_answer_brings_the_finding(monkeypatch):
-    async def write_finding(**kwargs):
-        assert kwargs["theory"] == "Global Workspace Theory"
-        assert kwargs["health"] == 80
-        return "Shaken but standing."
-
-    monkeypatch.setattr(handlers, "write_finding", write_finding)
-    fm = await sparring_at(5, monkeypatch)
-    await fm.state["debate"].apply_answer(20, 0, "Dodged the machine question.")
-
-    first, _ = await handlers.answer_heard(fm)
-    again, _ = await handlers.answer_heard(fm)  # a repeat decides nothing new
-
-    assert first == again == {"status": "done", "integrity": 80, "holds": True}
-    assert fm.state["scorer"].log == ["answer_complete:sparring", "close", "drain", "answer_complete:sparring"]
-    assert len(fm.worker.frames) == 1 and isinstance(fm.worker.frames[0], TTSSpeakFrame)
-    assert fm.state["debate"].snapshot()["verdict"] == {
-        "winner": "user",
-        "rationale": "Shaken but standing.",
-    }
-    assert "80" in fm.state["finding_text"] and "Shaken but standing." in fm.state["finding_text"]
-
-
-async def test_the_finding_falls_back_to_the_question_that_cost_most(monkeypatch):
-    async def write_finding(**kwargs):
-        raise handlers.JudgeError("down")
-
-    monkeypatch.setattr(handlers, "write_finding", write_finding)
-    fm = await sparring_at(5, monkeypatch)
-    await fm.state["debate"].apply_answer(4, 0, "A small slip.")
-    await fm.state["debate"].apply_answer(21, 0, "Could not say what would refute it.")
-
-    await handlers.answer_heard(fm)
-
-    assert (
-        "Could not say what would refute it."
-        in (fm.state["debate"].snapshot()["verdict"]["rationale"])
-    )
-
-
-# --- the explorer ---------------------------------------------------------------
-
-
-async def test_show_theory_focuses_the_card_and_hands_over_all_of_it():
-    fm = FakeFlowManager()
-
-    result, nxt = await handlers.show_theory(fm, theory_id="iit")
-
-    assert nxt is TRANSITION_IN_YAML
-    assert result["status"] == "shown"
-    assert "Known objections" in result["card"] and "Papers you may cite" in result["card"]
-    assert result["rivals"] == ["Global Workspace Theory", "Illusionism", "Attention Schema Theory"]
-    assert fm.state["debate"].snapshot()["focus"] == "iit"
-
-
-async def test_show_theory_reports_an_unknown_id_and_leaves_the_focus_alone():
-    fm = FakeFlowManager()
-    await handlers.show_theory(fm, theory_id="iit")
-
-    result, _ = await handlers.show_theory(fm, theory_id="nope")
-
-    assert result["status"] == "unknown_theory" and "iit" in result["valid_ids"]
-    assert fm.state["debate"].snapshot()["focus"] == "iit"
+        assert result["status"] == "unknown_mode"
+        assert result["valid_modes"] == ["debate", "learn"]
+        assert fm.state["debate"].snapshot()["mode"] is None
 
 
 # --- the tutor ------------------------------------------------------------------
@@ -581,20 +459,6 @@ def test_fallback_report_with_no_hits():
     assert "could not score" in handlers.fallback_report([])
 
 
-async def test_spar_this_switches_the_mode_and_seats_the_player_for_sparring():
-    fm = await check_at(3)
-    result, nxt = await handlers.spar_this(fm)
-    assert nxt is TRANSITION_IN_YAML
-    assert result == {"status": "ok", "user_theory": "Global Workspace Theory"}
-    assert fm.state["spar_q"] == 1
-    assert fm.state["bot_theory_name"] == "The Examiner"
-    assert fm.state["scorer"].log == ["reset"]
-    snapshot = fm.state["debate"].snapshot()
-    assert snapshot["mode"] == "sparring"
-    assert snapshot["user"]["theory_id"] == "gwt"
-    assert snapshot["bot"]["theory_name"] == "The Examiner"
-
-
 async def test_debate_this_sets_up_the_debate_itself_with_the_lesson_theory():
     # Found by the debate_from_lesson playtest: told only to call set_positions,
     # the bot obeyed setup's own prompt instead and asked the player's view again.
@@ -620,38 +484,24 @@ async def test_debate_this_sets_up_the_debate_itself_with_the_lesson_theory():
     assert all(snap["verdict"] is None for snap in seen)
 
 
-async def test_the_hand_offs_never_emit_the_lessons_verdict_under_the_new_mode():
+async def test_the_hand_off_never_emits_the_lessons_verdict_under_the_new_mode():
     """The client lights a rung on any snapshot with a won verdict in a scored
     mode, so the lesson's verdict must be gone before the mode changes."""
-    for hand_off in (handlers.spar_this, handlers.debate_this):
-        fm = await check_at(3)
-        seen = []
+    fm = await check_at(3)
+    seen = []
 
-        async def on_change(snapshot):
-            seen.append(snapshot)
+    async def on_change(snapshot):
+        seen.append(snapshot)
 
-        fm.state["debate"]._on_change = on_change
-        await fm.state["debate"].set_verdict("You have got it.")
-        seen.clear()
+    fm.state["debate"]._on_change = on_change
+    await fm.state["debate"].set_verdict("You have got it.")
+    seen.clear()
 
-        await hand_off(fm)
+    await handlers.debate_this(fm)
 
-        assert seen, hand_off.__name__
-        for snapshot in seen:
-            assert snapshot["verdict"] is None, (hand_off.__name__, snapshot["mode"])
-
-
-
-async def test_an_answer_is_completed_before_the_examiner_moves_on():
-    fm = await sparring_at(2, None)
-    await handlers.answer_heard(fm)
-    assert fm.state["scorer"].log == ["answer_complete:sparring"]
-
-
-async def test_a_barge_in_completes_no_answer():
-    fm = await sparring_at(3, None, heard_by_examiner=2)
-    await handlers.answer_heard(fm)
-    assert fm.state["scorer"].log == []
+    assert seen
+    for snapshot in seen:
+        assert snapshot["verdict"] is None, snapshot["mode"]
 
 
 async def test_a_check_answer_is_completed_while_its_rubric_is_still_current():
@@ -663,7 +513,6 @@ async def test_a_check_answer_is_completed_while_its_rubric_is_still_current():
     await handlers.check_answered(fm)
     assert rubric_when_completed == [first_rubric]
     assert fm.state["check_rubric"] != first_rubric  # and only then did it move on
-
 
 
 async def test_check_answered_names_the_question_it_completes():

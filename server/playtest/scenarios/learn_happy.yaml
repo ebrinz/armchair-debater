@@ -26,11 +26,8 @@ steps:
   - wait: {stage: verdict, timeout: 120}
   - wait: {bot_stopped: 1, timeout: 90}
   - wait: {quiet: 3, timeout: 90}           # the report, after the "let me see" line
-  - say: "Let me spar with it."
-  - wait: {stage: sparring, timeout: 60}
-  - wait: {bot_stopped: 1, timeout: 60}     # the examiner's first question
 expect:
-  final_stage: sparring
-  final_mode: sparring
-  tools_include: [choose_mode, choose_lesson, step_done, check_answered, spar_this]
+  final_stage: verdict
+  final_mode: learn
+  tools_include: [choose_mode, choose_lesson, step_done, check_answered]
   rules_allow: [guard-fired, no-double-reply]

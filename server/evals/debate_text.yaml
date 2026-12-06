@@ -12,7 +12,7 @@ scenarios:
     turns:
       - expect:
           - event: response
-            eval: "the bot welcomes the user and asks whether they want to debate, to have their view examined, or to explore the theories"
+            eval: "the bot welcomes the user and asks whether they want to debate a theory or to be taught one"
 
       - user: "Let's debate."
         expect:
@@ -36,7 +36,7 @@ scenarios:
     turns:
       - expect:
           - event: response
-            eval: "the bot welcomes the user and asks whether they want to debate, to have their view examined, or to explore the theories"
+            eval: "the bot welcomes the user and asks whether they want to debate a theory or to be taught one"
 
       - user: "Let's debate."
         expect:
@@ -63,7 +63,7 @@ scenarios:
     turns:
       - expect:
           - event: response
-            eval: "the bot welcomes the user and asks whether they want to debate, to have their view examined, or to explore the theories"
+            eval: "the bot welcomes the user and asks whether they want to debate a theory or to be taught one"
 
       - user: "Let's debate."
         expect:
@@ -152,7 +152,7 @@ scenarios:
     turns:
       - expect:
           - event: response
-            eval: "the bot welcomes the user and asks whether they want to debate, to have their view examined, or to explore the theories"
+            eval: "the bot welcomes the user and asks whether they want to debate a theory or to be taught one"
 
       - user: "Let's debate."
         expect:
@@ -176,7 +176,7 @@ scenarios:
     turns:
       - expect:
           - event: response
-            eval: "the bot welcomes the user and asks whether they want to debate, to have their view examined, or to explore the theories"
+            eval: "the bot welcomes the user and asks whether they want to debate a theory or to be taught one"
 
       - user: "Let's debate."
         expect:
@@ -200,7 +200,7 @@ scenarios:
     turns:
       - expect:
           - event: response
-            eval: "the bot welcomes the user and asks whether they want to debate, to have their view examined, or to explore the theories"
+            eval: "the bot welcomes the user and asks whether they want to debate a theory or to be taught one"
 
       - user: "Let's debate."
         expect:

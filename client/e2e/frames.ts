@@ -11,11 +11,10 @@ const read = (name: string): Frame[] =>
 const FIXTURES: Record<string, Frame[]> = {
   debate: read('debate'),
   learn: read('learn'),
-  sparring: read('sparring'),
 };
 
 /** The index of the first fixture frame in `mode` that satisfies `pick`. */
-export const frameIndex = (mode: 'debate' | 'learn' | 'sparring', pick: (f: Frame) => boolean): number => {
+export const frameIndex = (mode: 'debate' | 'learn', pick: (f: Frame) => boolean): number => {
   const index = FIXTURES[mode].findIndex(pick);
   if (index < 0) throw new Error(`no ${mode} frame matches`);
   return index;

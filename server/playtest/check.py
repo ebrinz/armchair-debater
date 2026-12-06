@@ -178,7 +178,7 @@ def _no_early_score(events):
 
 # A verdict is written while the last answer's stage still shows; the stage
 # moves to "verdict" a moment later.
-VERDICT_STAGES = {"verdict", "check", "sparring", "closing"}
+VERDICT_STAGES = {"verdict", "check", "closing"}
 
 
 def _earned_rung(events):

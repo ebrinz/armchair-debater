@@ -22,13 +22,12 @@ HEARD_NODES = (
     "crossexam_question",
     "crossexam_answer",
     "closing",
-    "sparring",
     "lesson",
     "check",
 )
 # Nodes where the user's turns are answers to a question the bot just asked, and
 # which judge call scores them. The bot's turns there are heard, not scored.
-ANSWER_NODES = {"sparring": "answer", "check": "understanding"}
+ANSWER_NODES = {"check": "understanding"}
 # ...and the ones where nothing said is an argument: the house's invitation and
 # the user's question in cross-examination, and the whole lesson (heard, so the
 # tutor's turns can be counted; the check resets the transcript before it starts).
@@ -52,7 +51,6 @@ class TurnScorer:
         current_stage: Callable[[], str | None],
         theories: Callable[[], tuple[str, str]],
         score=judge.score_turn,
-        score_answer=judge.score_answer,
         score_understanding=judge.score_understanding,
         rubric: Callable[[], str] = lambda: "",
     ):
@@ -60,7 +58,6 @@ class TurnScorer:
         self._current_stage = current_stage
         self._theories = theories
         self._score = score
-        self._score_answer = score_answer
         self._score_understanding = score_understanding
         self._rubric = rubric
         self._transcript: list[tuple[str, str]] = []
@@ -158,9 +155,7 @@ class TurnScorer:
             return None
         try:
             user_theory, bot_theory = self._theories()
-            if kind == "answer":
-                score = await self._score_answer(theory=user_theory, history=history, answer=text)
-            elif kind == "understanding":
+            if kind == "understanding":
                 question = question or next((t for who, t in reversed(history) if who == "bot"), "")
                 score = await self._score_understanding(
                     theory=user_theory,

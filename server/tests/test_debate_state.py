@@ -236,9 +236,11 @@ async def test_replaying_the_fixture_debate_reproduces_the_fixture_healths():
 # --- modes --------------------------------------------------------------------
 
 
-async def test_a_fresh_state_has_no_mode_focus_or_question():
+async def test_a_fresh_state_has_no_mode_or_question():
     snapshot = DebateState().snapshot()
-    assert (snapshot["mode"], snapshot["focus"], snapshot["question"]) == (None, None, None)
+    assert (snapshot["mode"], snapshot["question"]) == (None, None)
+    # The explorer's field, gone with the explorer.
+    assert "focus" not in snapshot
 
 
 async def test_the_front_door_forgets_everything_including_the_mode():
@@ -256,48 +258,40 @@ async def test_the_front_door_forgets_everything_including_the_mode():
 
 async def test_setup_keeps_the_mode_so_a_rematch_stays_in_it():
     state = DebateState()
-    await state.set_mode("sparring")
+    await state.set_mode("learn")
     await state.set_stage("setup")
-    assert state.snapshot()["mode"] == "sparring"
+    assert state.snapshot()["mode"] == "learn"
 
 
-async def test_unknown_mode_is_rejected():
+@pytest.mark.parametrize("mode", ["karaoke", "sparring", "explore"])
+async def test_unknown_mode_is_rejected(mode):
     with pytest.raises(ValueError):
-        await DebateState().set_mode("karaoke")
+        await DebateState().set_mode(mode)
 
 
-async def test_every_change_of_mode_focus_or_question_is_emitted():
+@pytest.mark.parametrize("stage", ["sparring", "explore"])
+async def test_the_removed_modes_have_no_stage(stage):
+    with pytest.raises(ValueError):
+        await DebateState().set_stage(stage)
+
+
+async def test_every_change_of_mode_or_question_is_emitted():
     seen = []
 
     async def on_change(snapshot):
-        seen.append((snapshot["mode"], snapshot["focus"], snapshot["question"]))
+        seen.append((snapshot["mode"], snapshot["question"]))
 
     state = DebateState(on_change=on_change)
-    await state.set_mode("explore")
-    await state.set_focus("iit")
-    await state.set_question(2, 5)
+    await state.set_mode("learn")
+    await state.set_question(2, 3)
 
-    assert seen == [
-        ("explore", None, None),
-        ("explore", "iit", None),
-        ("explore", "iit", {"number": 2, "of": 5}),
-    ]
+    assert seen == [("learn", None), ("learn", {"number": 2, "of": 3})]
 
 
-async def test_sparring_has_a_player_and_an_examiner_with_no_theory():
+async def test_a_check_answer_costs_the_player_at_scale_one_and_heals_the_player():
     state = DebateState()
-    await state.set_mode("sparring")
-    await state.set_solo("gwt", "Global Workspace Theory")
-
-    snapshot = state.snapshot()
-    assert snapshot["user"]["theory_id"] == "gwt"
-    assert snapshot["bot"] == {"theory_id": None, "theory_name": "The Examiner", "health": 100}
-
-
-async def test_a_sparring_answer_costs_the_player_at_scale_one_and_heals_the_player():
-    state = DebateState()
-    await state.set_mode("sparring")
-    await state.set_solo("gwt", "Global Workspace Theory")
+    await state.set_mode("learn")
+    await state.set_solo("gwt", "Global Workspace Theory", "The Tutor")
 
     await state.apply_answer(20, 0, "Dodged the question.")
     assert state.health == {"user": 80, "bot": 100}
@@ -318,31 +312,17 @@ async def test_a_sparring_answer_costs_the_player_at_scale_one_and_heals_the_pla
     assert state.health["user"] == 90 - 25
 
 
-async def test_the_sparring_finding_is_the_players_bar_not_a_comparison():
-    state = DebateState()
-    await state.set_mode("sparring")
-    await state.set_solo("gwt", "Global Workspace Theory")
-    await state.apply_answer(25, 0, "r")
-    await state.apply_answer(24, 0, "r")
-    assert state.health["user"] == 51 and state.winner() == "user"
-    await state.apply_answer(2, 0, "r")
-    assert state.health["user"] == 49 and state.winner() == "bot"
-
-
 async def test_a_fresh_state_has_no_lesson():
     assert DebateState().snapshot()["lesson"] is None
 
 
-async def test_the_tutor_takes_the_examiners_seat_under_its_own_name():
+async def test_the_tutor_takes_the_other_seat_under_its_own_name_with_no_theory():
     state = DebateState()
     await state.set_mode("learn")
     await state.set_solo("gwt", "Global Workspace Theory", "The Tutor")
     snapshot = state.snapshot()
     assert snapshot["user"]["theory_id"] == "gwt"
     assert snapshot["bot"] == {"theory_id": None, "theory_name": "The Tutor", "health": 100}
-    # The default is still the examiner, so sparring is untouched.
-    await state.set_solo("gwt", "Global Workspace Theory")
-    assert state.snapshot()["bot"]["theory_name"] == "The Examiner"
 
 
 async def test_the_lesson_step_is_emitted_and_cleared_when_the_stage_moves_on():
@@ -360,7 +340,7 @@ async def test_the_lesson_step_is_emitted_and_cleared_when_the_stage_moves_on():
     assert seen[-2:] == [{"step": 2, "of": 4, "title": "The terms"}, None]
 
 
-async def test_got_it_at_seventy_in_learn_mode_only():
+async def test_got_it_at_seventy_in_learn_mode():
     state = DebateState()
     await state.set_mode("learn")
     await state.set_solo("gwt", "Global Workspace Theory", "The Tutor")
@@ -369,14 +349,6 @@ async def test_got_it_at_seventy_in_learn_mode_only():
     assert state.health["user"] == 70 and state.winner() == "user"
     await state.apply_answer(1, 0, "r")
     assert state.health["user"] == 69 and state.winner() == "bot"
-
-    # Sparring still holds at fifty.
-    spar = DebateState()
-    await spar.set_mode("sparring")
-    await spar.set_solo("gwt", "Global Workspace Theory")
-    await spar.apply_answer(25, 0, "r")
-    await spar.apply_answer(25, 0, "r")
-    assert spar.health["user"] == 50 and spar.winner() == "user"
 
 
 async def test_the_floor_says_whose_turn_it_is_and_the_front_door_clears_it():

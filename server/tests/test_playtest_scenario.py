@@ -70,8 +70,8 @@ def test_a_missing_arcade_build_is_reported_before_any_bot_starts(tmp_path, monk
 def test_scenarios_can_be_named_without_their_path():
     from playtest import driver
 
-    paths = driver.resolve(["learn_happy", "playtest/scenarios/sparring_happy.yaml"])
-    assert [p.name for p in paths] == ["learn_happy.yaml", "sparring_happy.yaml"]
+    paths = driver.resolve(["learn_happy", "playtest/scenarios/debate_happy.yaml"])
+    assert [p.name for p in paths] == ["learn_happy.yaml", "debate_happy.yaml"]
     assert [p.name for p in driver.resolve([])][:1] == ["debate_from_lesson.yaml"]  # none named: all of them
 
 

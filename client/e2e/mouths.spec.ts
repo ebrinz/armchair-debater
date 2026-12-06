@@ -9,7 +9,6 @@ const SPEAKING_SCREENS = [
   { name: 'the learn report', mode: 'learn', pick: (f) => f.stage === 'verdict' },
   { name: 'a debate round', mode: 'debate', pick: (f) => f.stage === 'rebuttal' },
   { name: 'the debate verdict', mode: 'debate', pick: (f) => f.stage === 'verdict' },
-  { name: 'the sparring finding', mode: 'sparring', pick: (f) => f.stage === 'verdict' },
 ] as const;
 
 for (const screen of SPEAKING_SCREENS) {

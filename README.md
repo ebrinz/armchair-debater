@@ -15,24 +15,20 @@ the closings wins, and the bot reads you the judge's verdict.
 Every paper the bot cites comes from a curated, fact-checked knowledge base — never
 from the LLM's memory.
 
-There are three other things to do in the study, chosen at the door by voice or on
-an arcade MODE SELECT:
+There is one other thing to do in the study, chosen at the door by voice or on an
+arcade MODE SELECT:
 
 - **Learn** — the tutor teaches one theory in four steps (the idea, the terms,
   the case for it, what it's up against), takes questions as it goes, then asks
   three check questions. A judge grades each answer against the card's rubric
   into a GRASP bar; 70 or more and *you've got it*, which lights the LEARN rung
-  on that card. Each card carries three rungs, LEARN → SPAR → DEBATE, kept in
-  the browser; nothing is locked, the ladder just shows where you are with each
-  of the twelve.
-- **Sparring** — the bot takes no side. As *the examiner* it puts five escalating
-  questions to your own view, drawn from the known objections to your theory, and
-  the judge scores each answer against a single bar: how much of the position is
-  still standing. It ends with a finding — *your view holds*, *shaken*, or *in
-  tatters* — and the question that cost you most.
-- **Explore** — a guide shows you round the twelve theories. Ask what one says,
-  what is wrong with it, or how two differ; the screen turns to whichever card is
-  being discussed.
+  on that card. Each card carries two rungs, LEARN → DEBATE, kept in the
+  browser; nothing is locked, the ladder just shows where you are with each of
+  the twelve. The lesson's report offers to take the theory straight into a debate.
+
+The twelve theory cards can also be read on the title screen (THE DECK) before
+starting. Two earlier modes, Sparring and Explore, were removed on 2026-12-06:
+see [`docs/design/2026-12-06-two-modes-design.md`](docs/design/2026-12-06-two-modes-design.md).
 
 Built on [Pipecat](https://github.com/pipecat-ai/pipecat) (1.11) with Pipecat Flows.
 
@@ -74,11 +70,11 @@ the bot at boot, not mid-debate.
 server/
   bot.py            Pipecat cascade pipeline: Gradium STT → General Compute LLM → Gradium TTS
   flow.yaml         Pipecat Flows graph: a front door, then the debate (setup → opening → rebuttal →
-                    cross-examination → closing → verdict), sparring, the explorer, or the tutor
+                    cross-examination → closing → verdict) or the tutor
                     (tutor_setup → lesson ×4 → check ×3 → lesson_report)
-  handlers.py       Flow tools: choose_mode, set_positions, answer_given, judge_debate, take_position,
-                    answer_heard, show_theory, choose_lesson, step_done, check_answered, spar_this,
-                    debate_this; emit_stage / emit_question / emit_step / emit_check / use_voice actions
+  handlers.py       Flow tools: choose_mode, set_positions, answer_given, judge_debate,
+                    choose_lesson, step_done, check_answered, debate_this;
+                    emit_stage / emit_step / emit_check / use_voice actions
   knowledge.py      Loads + validates the cards; client_cards() for the UI
   turns.py          TurnObserver — reads both sides' turns from pipeline frames
   scorer.py         Ordered background scoring; never blocks the voice path
@@ -153,23 +149,22 @@ npm run dev              # http://localhost:5173
 
 - `http://localhost:5173/` — the arcade UI. **PRESS START** connects and asks for the mic.
 - `http://localhost:5173/?mock` — replays a recorded debate through the UI with no server
-  (`?mock=sparring`, `?mock=explore` and `?mock=learn` replay the other modes).
+  (`?mock=learn` replays a lesson).
 - `http://localhost:5173/?console` — the Pipecat debugging console.
 
 ### Arcade UI
 
-Eight screens, chosen from the server's state: **TITLE** (PRESS START
-connects and unlocks the mic), **MODE SELECT** (learn, debate, sparring, or explore),
+Seven screens, chosen from the server's state: **TITLE** (PRESS START
+connects and unlocks the mic), **MODE SELECT** (learn or debate),
 **SELECT** (a twelve-card roster of the theories,
 trading-card style), **VERSUS** (your theory against the one the house picked),
 **FIGHT** (two health bars draining toward the centre, with
-hit-by-hit battle text — in sparring, one bar facing THE EXAMINER and a plate
-counting the questions; in a lesson's check, a GRASP bar facing THE TUTOR),
+hit-by-hit battle text — in a lesson's check, a GRASP bar facing THE TUTOR and a
+plate counting the questions),
 **LESSON** (the theory's card beside the tutor's chair, with a plate for the step),
-**DECISION** (the judge's verdict, the examiner's finding, or the tutor's report
-with its SPAR WITH IT and DEBATE WITH IT hand-offs, and the way back to the menu),
-and **EXPLORE** (the deck, turning to whichever card the guide is talking about).
-Every card on SELECT and THE DECK shows its three rung marks. On SELECT you can just say what you think consciousness is, or pick
+and **DECISION** (the judge's verdict, or the tutor's report with its DEBATE
+WITH IT hand-off, and the way back to the menu).
+Every card on SELECT and THE DECK shows its two rung marks. On SELECT you can just say what you think consciousness is, or pick
 your theory and then the rival the house must defend (or leave that to the house).
 **THE DECK**, on the title screen, browses all twelve cards with no connection. `?mock` replays a recorded debate
 through the UI with no server; `?console` swaps in the Pipecat debugging console
@@ -242,8 +237,8 @@ model.
 ## Status
 
 **Working end to end:** the spoken (or typed) debate over all twelve theories, live
-per-turn judging, the balance rules, the verdict and rematch, sparring, the
-explorer, the tutor with its judged check and the ladder, the evals, and the
+per-turn judging, the balance rules, the verdict and rematch,
+the tutor with its judged check and the ladder, the evals, and the
 server → client state contract.
 
 **UI:** the full arcade treatment is in — the "study at night" stage and pixel theme;

@@ -1,5 +1,5 @@
 /*
- * MODE SELECT: three big tiles over the dimmed study. Tokens and the pixel kit
+ * MODE SELECT: two big tiles over the dimmed study. Tokens and the pixel kit
  * come from arcade.css; the tile treatment — bevel, hard shadow, cream ring for
  * the cursor, brass for a locked choice — is the roster's, at poster size.
  */
@@ -37,9 +37,9 @@
 
 .mode__row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(12px, 1.6vw, 22px);
-  width: min(1280px, 100%);
+  width: min(760px, 100%);
 }
 
 .mode__tile {
@@ -64,21 +64,13 @@
 }
 
 /* Each game in a colour of its own: the tutor's lamplit brass, the house's
-   oxblood, the examiner's slate, the guide's bottle green. */
+   oxblood. */
 .mode__tile--learn {
   --tile: #6b5220;
 }
 
 .mode__tile--debate {
   --tile: #6a2029;
-}
-
-.mode__tile--sparring {
-  --tile: #2f4a63;
-}
-
-.mode__tile--explore {
-  --tile: #2f5a35;
 }
 
 .mode__tile--focused {

@@ -120,63 +120,6 @@ async def debate() -> list[dict]:
     return r.frames
 
 
-async def sparring() -> list[dict]:
-    r = Recorder()
-    s = r.state
-    await s.set_stage("mode")
-    r.keep()
-    await s.set_mode("sparring")
-    await s.set_stage("setup")
-    r.keep()
-    await s.set_solo(*GWT)
-    r.keep()
-    await s.set_stage("sparring")
-
-    # (raw damage, raw recovery, reason) for the answer to each of five questions.
-    answers = [
-        (6, 0, "Asked why broadcast should feel like anything, said access simply is experience."),
-        (
-            18,
-            0,
-            "Asked whether a broadcasting computer would be conscious, would not say either way.",
-        ),
-        (3, 12, "Asked what would refute the theory, named late ignition failing to appear."),
-        (
-            14,
-            0,
-            "Asked about the adversarial collaboration's missing prefrontal signal, waved it away.",
-        ),
-        (5, 9, "Asked what the workspace is made of, gave the long-range neuron account."),
-    ]
-    for number, (damage, recovery, reason) in enumerate(answers, start=1):
-        await s.set_question(number, len(answers))
-        r.keep()  # the question is put
-        await s.apply_answer(damage, recovery, reason)
-        r.keep()  # the answer is scored
-
-    await s.set_stage("verdict")
-    await s.set_verdict(
-        "The view is shaken but standing. The machine question did the most damage: "
-        "it was never answered either way."
-    )
-    r.keep()
-    return r.frames
-
-
-async def explore() -> list[dict]:
-    r = Recorder()
-    s = r.state
-    await s.set_stage("mode")
-    r.keep()
-    await s.set_mode("explore")
-    await s.set_stage("explore")
-    r.keep()
-    for theory_id in ("iit", "gwt", "illusionism"):
-        await s.set_focus(theory_id)
-        r.keep()
-    return r.frames
-
-
 async def learn() -> list[dict]:
     r = Recorder()
     s = r.state
@@ -228,8 +171,6 @@ async def learn() -> list[dict]:
 
 FIXTURES = {
     "debate-state-fixtures.json": debate,
-    "sparring-state-fixtures.json": sparring,
-    "explore-state-fixtures.json": explore,
     "learn-state-fixtures.json": learn,
 }
 

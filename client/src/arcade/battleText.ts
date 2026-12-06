@@ -28,20 +28,19 @@ const EFFECTIVENESS: Record<HitTier, (damage: number) => string> = {
 
 /**
  * How hard a hit should FEEL — the damage the shake, flash and sound are tiered
- * on. Sparring scores at half the debate's scale (one bar, five questions), so
+ * on. The check scores at half the debate's scale (one bar, three questions), so
  * it is felt at double: the worst answer shakes the room like the hardest blow.
  */
 export const feltDamage = (hit: Hit, mode: Mode | null): number =>
   isSolo(mode) ? hit.damage * 2 : hit.damage;
 
-/** The modes with one bar and a questioner on the other side. */
+/** The mode with one bar and a questioner on the other side. */
 export function isSolo(mode: Mode | null): boolean {
-  return mode === 'sparring' || mode === 'learn';
+  return mode === 'learn';
 }
 
 /** Who is on the other side of a solo bar. */
-export const questionerName = (mode: Mode | null): string =>
-  mode === 'learn' ? 'THE TUTOR' : 'THE EXAMINER';
+export const QUESTIONER = 'THE TUTOR';
 
 /** A check answer's damage, worded as what was missing. */
 const GRASPED: Record<HitTier, (damage: number) => string> = {
@@ -51,22 +50,13 @@ const GRASPED: Record<HitTier, (damage: number) => string> = {
   super: (damage) => `Missed the point.  −${damage}`,
 };
 
-/** Sparring's damage, worded from the side that is defending. */
-const HELD: Record<HitTier, (damage: number) => string> = {
-  miss: () => 'Answered in full!',
-  glancing: (damage) => `A scratch…  −${damage}`,
-  solid: (damage) => `That one landed.  −${damage}`,
-  super: (damage) => `A hole in the view!  −${damage}`,
-};
-
 /** The lines the battle text box types out for one hit. */
 export const battleLines = (hit: Hit, mode: Mode | null = null): string[] => {
-  // Sparring records each scored ANSWER as a hit by the examiner: the reason
+  // The check records each scored ANSWER as a hit by the tutor: the reason
   // names the question and what the answer did with it, the damage is what the
   // player lost, and the recovery is what the PLAYER won back.
   if (isSolo(mode)) {
-    const words = mode === 'learn' ? GRASPED : HELD;
-    const lines = [`${questionerName(mode)}: "${hit.reason}"`, words[hitTier(feltDamage(hit, mode))](hit.damage)];
+    const lines = [`${QUESTIONER}: "${hit.reason}"`, GRASPED[hitTier(feltDamage(hit, mode))](hit.damage)];
     if (hit.recovery > 0) lines.push(`YOU won some back!  +${hit.recovery}`);
     return lines;
   }
@@ -91,8 +81,7 @@ export const battleLines = (hit: Hit, mode: Mode | null = null): string[] => {
  * alone: the house opens, and each hit hands the floor to the other side.
  */
 export const turnCue = (hit: Hit | null, stage: Stage, floor: Side | null = null): string => {
-  // The examiner only asks, so once a question is out the floor is the player's.
-  if (stage === 'sparring') return 'ANSWER THE EXAMINER';
+  // The tutor only asks, so once a question is out the floor is the player's.
   if (stage === 'check') return 'ANSWER THE TUTOR';
   if (floor === 'bot') return 'THE HOUSE steps up…';
   if (floor === 'user') {
@@ -122,10 +111,6 @@ export const decisionBanners = (snapshot: DebateSnapshot): string[] => {
   // A lesson's report is the grasp bar alone.
   if (snapshot.mode === 'learn') {
     return [user.health >= 70 ? "YOU'VE GOT IT" : user.health >= 40 ? 'NEARLY' : 'NOT YET'];
-  }
-  // Sparring has one bar and no opponent: the finding is how much of it is left.
-  if (snapshot.mode === 'sparring') {
-    return [user.health >= 70 ? 'YOUR VIEW HOLDS' : user.health >= 40 ? 'SHAKEN' : 'IN TATTERS'];
   }
   if (user.health <= 0 && bot.health <= 0) return ['DOUBLE K.O.'];
   if (verdict.winner === 'draw') return ['DRAW GAME'];

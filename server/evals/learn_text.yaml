@@ -1,14 +1,14 @@
 name: learn_text
 
 # Scripted, text mode: a lesson from the front door to the report, and the
-# hand-off into sparring. Run from server/:
+# hand-off into a debate. Run from server/:
 #
 #   uv run pipecat eval suite evals/suite.yaml -k script
 #
 # `eval:` criteria are judged by local Ollama (`ollama pull gemma4:12b`).
 
 scenarios:
-  - name: a_lesson_in_four_steps_then_three_checks_then_the_report_then_sparring
+  - name: a_lesson_in_four_steps_then_three_checks_then_the_report_then_a_debate
     turns:
       - expect:
           - event: response
@@ -89,14 +89,14 @@ scenarios:
             calls:
               - name: check_answered
           - event: response
-            eval: "the bot announces a report: it states a number out of one hundred for the user's grasp, says whether they have got it, says what to go back over, and offers to spar with the theory, debate with it, repeat the lesson, or return to the menu"
+            eval: "the bot announces a report: it states a number out of one hundred for the user's grasp, says whether they have got it, says what to go back over, and offers to debate with the theory, repeat the lesson, or return to the menu"
             text_excludes: "`"
 
-      # The hand-off: straight into the examiner's first question, no "what do you think".
-      - user: "Let me spar with it: question me on this theory."
+      # The hand-off: straight into the house's opening, no "what do you think".
+      - user: "Let me debate with it."
         expect:
           - event: function_call
             calls:
-              - name: spar_this
+              - name: debate_this
           - event: response
-            eval: "the bot, now as an examiner, asks the user one question that puts pressure on global workspace theory; it does not ask what the user thinks consciousness is, and does not argue for a theory of its own"
+            eval: "the bot, now as a debating opponent, says it will defend a named rival theory against global workspace theory and gives an argument for that rival; it does not ask what the user thinks consciousness is"

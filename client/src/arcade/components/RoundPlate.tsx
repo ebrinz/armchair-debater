@@ -2,7 +2,7 @@ import { plateFor } from '../screen';
 import type { DebateSnapshot } from '../types';
 
 /**
- * The centre plate: which round this is — or, in sparring, which question — and
+ * The centre plate: which round this is — or, in a lesson, which step or question — and
  * a pip for each, filled up to it. There is no countdown: the debate has no
  * clock, and a fake one would lie.
  */

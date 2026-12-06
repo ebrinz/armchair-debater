@@ -30,9 +30,7 @@ import {
   DEBATE_THIS_LINE,
   MENU_LINE,
   MODE_LINES,
-  SPAR_THIS_LINE,
   againLine,
-  askLine,
   teachLine,
 } from './modes';
 import {
@@ -207,7 +205,7 @@ const ArcadeView = ({
           <SelectScreen
             snapshot={snapshot}
             cards={cards}
-            solo={snapshot?.mode === 'sparring' || snapshot?.mode === 'learn'}
+            solo={snapshot?.mode === 'learn'}
             learn={snapshot?.mode === 'learn'}
             onPick={(mine, house) =>
               say(snapshot?.mode === 'learn' ? teachLine(mine.name) : pickLine(mine, house))
@@ -216,14 +214,6 @@ const ArcadeView = ({
         )}
         {screen === 'lesson' && snapshot && (
           <LessonScreen snapshot={snapshot} cards={deck} botLevel={botLevel} />
-        )}
-        {screen === 'explore' && (
-          <DeckScreen
-            cards={deck}
-            follow={snapshot?.focus ?? null}
-            onAsk={(card) => say(askLine(card.name))}
-            onBack={() => say(MENU_LINE)}
-          />
         )}
         {screen === 'versus' && snapshot && <VersusScreen snapshot={snapshot} cards={cards} />}
         {screen === 'fight' && snapshot && (
@@ -240,7 +230,6 @@ const ArcadeView = ({
             snapshot={snapshot}
             onRematch={() => say(againLine(snapshot.mode))}
             onMenu={() => say(MENU_LINE)}
-            onSpar={() => say(SPAR_THIS_LINE)}
             onDebate={() => say(DEBATE_THIS_LINE)}
             userLevel={userLevel}
             botLevel={botLevel}
@@ -343,7 +332,7 @@ export const ArcadeApp = () => {
     () => new URLSearchParams(window.location.search).has('mock'),
     []
   );
-  // `?mock` replays the debate; `?mock=sparring` and `?mock=explore` the others.
+  // `?mock` replays the debate; `?mock=learn` the lesson.
   const kind = useMemo(() => mockKind(window.location.search), []);
   // `?frame=n` pins one fixture frame; `?talk=bot|user` gives that side a fake voice.
   const frame = useMemo(() => mockFrame(window.location.search, mockLength(kind)), [kind]);

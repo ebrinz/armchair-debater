@@ -33,7 +33,7 @@ export interface SelectScreenProps {
   /** Sends the pick: the player's theory and the house's, or `null` to let the
    *  house choose. Supplied by ArcadeApp; logs instead of sending in ?mock. */
   onPick: (mine: TheoryCard, house: TheoryCard | null) => void;
-  /** Sparring: there is no house theory to choose, so the pick is one step. */
+  /** A lesson: there is no house theory to choose, so the pick is one step. */
   solo?: boolean;
   /** Learn mode: the pick is the theory to be taught, and the words say so. */
   learn?: boolean;
@@ -176,8 +176,6 @@ export const SelectScreen = ({
         <p className="select__hint">
           {learn
             ? 'Your mic is already open. Name a theory and the tutor will teach it in four steps, then check that it has landed — or pick one here.'
-            : solo
-            ? 'Your mic is already open. Say what you think consciousness is and the examiner will put five questions to it — or pick a theory here.'
             : mine
             ? `These are the rivals of ${mine.name}. Pick the one the house must defend, or let it choose.`
             : 'Your mic is already open. Say what you think consciousness is and the house will take the other side — or pick a theory here.'}

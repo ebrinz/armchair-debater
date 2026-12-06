@@ -15,7 +15,7 @@ export interface BattleTextBoxProps {
   stage: Stage;
   /** Whose turn it is, from the snapshot; drives the turn cue. */
   floor?: Side | null;
-  /** Sparring words a hit differently: it is an answer, scored. */
+  /** A lesson words a hit differently: it is an answer, scored. */
   mode?: Mode | null;
   /** No Pipecat client behind the UI, so no transcript to open. */
   mock?: boolean;

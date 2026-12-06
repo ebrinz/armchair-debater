@@ -111,13 +111,13 @@ def test_a_score_spoken_before_the_verdict():
 
 def test_a_won_verdict_carried_into_another_mode():
     won = {"winner": "user", "rationale": "r"}
-    events = [snap(0, "verdict", "learn", verdict=won), snap(1, "verdict", "sparring", verdict=won)]
+    events = [snap(0, "verdict", "learn", verdict=won), snap(1, "verdict", "debate", verdict=won)]
     assert "earned-rung" in rules(events)
     assert "earned-rung" in rules([snap(0, "lesson", "learn", verdict=won)])
     assert "earned-rung" not in rules([snap(0, "verdict", "learn", verdict=won)])
     # The verdict is written while the last answer's stage still shows (found by
     # the debate_from_lesson playtest), in every mode: that is earned.
-    for stage, mode in (("check", "learn"), ("sparring", "sparring"), ("closing", "debate")):
+    for stage, mode in (("check", "learn"), ("closing", "debate")):
         assert "earned-rung" not in rules([snap(0, stage, mode), snap(1, stage, mode, verdict=won)]), stage
 
 

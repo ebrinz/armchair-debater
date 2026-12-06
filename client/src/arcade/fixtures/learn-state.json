@@ -15,7 +15,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": null,
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": null
@@ -36,7 +35,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": null
@@ -57,7 +55,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": null,
     "lesson": null,
     "floor": null
@@ -78,7 +75,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": null,
     "lesson": {
       "step": 1,
@@ -103,7 +99,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": null,
     "lesson": {
       "step": 2,
@@ -128,7 +123,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": null,
     "lesson": {
       "step": 3,
@@ -153,7 +147,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": null,
     "lesson": {
       "step": 4,
@@ -178,7 +171,6 @@
     "last_hit": null,
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": {
       "number": 1,
       "of": 3
@@ -207,7 +199,6 @@
     },
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": {
       "number": 1,
       "of": 3
@@ -236,7 +227,6 @@
     },
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": {
       "number": 2,
       "of": 3
@@ -265,7 +255,6 @@
     },
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": {
       "number": 2,
       "of": 3
@@ -294,7 +283,6 @@
     },
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": {
       "number": 3,
       "of": 3
@@ -323,7 +311,6 @@
     },
     "verdict": null,
     "mode": "learn",
-    "focus": null,
     "question": {
       "number": 3,
       "of": 3
@@ -355,7 +342,6 @@
       "rationale": "You have the broadcast and the limited stage, and you can say why consciousness is serial. Go back over The terms: ignition is brain-wide, not a local response."
     },
     "mode": "learn",
-    "focus": null,
     "question": {
       "number": 3,
       "of": 3

@@ -286,13 +286,11 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments) -> Non
             # Every {{ key }} a node's prompt names must be in state before the
             # node is entered; these are the ones handlers fill in later.
             "voice_rules": VOICE_RULES,
-            "spar_q": 1,
             "user_theory_name": "",
             "bot_theory_name": "",
             "user_card": "",
             "bot_card": "",
             "verdict_text": "",
-            "finding_text": "",
             "lesson_step": 1,
             "lesson_title": "",
             "lesson_material": "",

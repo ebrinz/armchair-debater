@@ -1,19 +1,19 @@
 /**
- * The ladder: three rungs per theory — LEARN, SPAR, DEBATE — lit when the
+ * The ladder: two rungs per theory — LEARN, DEBATE — lit when the
  * player has won in that mode with that theory. The server is stateless, so
  * the ladder lives here, in localStorage, and nothing is ever locked by it.
  */
 
 import type { DebateSnapshot, Mode } from './types';
 
-export type Rung = 'learn' | 'spar' | 'debate';
+export type Rung = 'learn' | 'debate';
 export type Ladder = Record<string, Partial<Record<Rung, true>>>;
 
 export const LADDER_KEY = 'armchair.ladder';
-export const RUNGS: Rung[] = ['learn', 'spar', 'debate'];
+export const RUNGS: Rung[] = ['learn', 'debate'];
 
 export const rungFor = (mode: Mode | null): Rung | null =>
-  mode === 'learn' ? 'learn' : mode === 'sparring' ? 'spar' : mode === 'debate' ? 'debate' : null;
+  mode === 'learn' || mode === 'debate' ? mode : null;
 
 /**
  * The ladder after a snapshot. Only a verdict the player won lights a rung — a
